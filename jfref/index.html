@@ -240,7 +240,7 @@
 
     <div id="resultCard" class="card hidden">
       <div id="meta" class="meta"></div>
-      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 约分 → 复合病机（六经）→ 四证 → 三观验证 → 法度 → 方证 → 候选方。约分、复合病机、四证是三个独立环节；三观统六经，机器三观仅为提示。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
+      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 约分 → 复合病机（六经）→ 四证 → 三观验证 → 法度 → 方证 → 方序/交替参考 → 候选方。约分、复合病机、四证是三个独立环节；三观统六经，机器三观仅为提示。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
       <div id="analysis"></div>
       <div class="cands-head">候选方</div>
       <div id="cands"></div>
@@ -575,6 +575,30 @@
     });
     if (!(a.fangzheng || []).length) addNote(s7, '无方证资料。');
     out.appendChild(s7);
+
+    // ⑨ 方序 / 交替参考（经典医案与知识库证据）
+    var s8 = makeSec('⑨ 方序 / 交替参考（学习）');
+    var rg = a.regimen || {};
+    (rg.options || []).forEach(function(op, i){
+      var box = el('div', 'an-item'); var line = el('div');
+      line.appendChild(el('b', '', (i + 1) + '. ' + (op.sequence || []).join(' → ')));
+      if (op.schedule) line.appendChild(el('span', 'st', op.schedule));
+      box.appendChild(line);
+      if (op.doses) addLine(box, '剂数：' + op.doses);
+      if ((op.matchedCandidates || []).length) addLine(box, '与本次候选方重合：' + op.matchedCandidates.join('、'));
+      if (op.evidence) addNote(box, op.evidence);
+      s8.appendChild(box);
+    });
+    if ((rg.patterns || []).length) addNote(s8, '经典医案库交替法统计：' + rg.patterns.map(function(x){ return x.schedule + '×' + x.count; }).join('；'));
+    (rg.rules || []).forEach(function(r){
+      var box = el('div', 'an-item'); box.appendChild(el('b', '', '依据 · ' + (r.title || '')));
+      box.appendChild(el('div', 'an-line', r.rule || ''));
+      if (r.source) addNote(box, '出处：' + r.source);
+      s8.appendChild(box);
+    });
+    if (!(rg.options || []).length && !(rg.rules || []).length) addNote(s8, '暂未找到足够的多方次序/交替证据；不输出用药计划。');
+    addNote(s8, rg.note || '仅学习参考，不是处方或用药计划。');
+    out.appendChild(s8);
   }
 
   function renderResult(data){
@@ -909,6 +933,13 @@
       var note = (r.formulaNotes || {})[n]; if (note) d.appendChild(document.createTextNode(' ' + note));
       fzBox.appendChild(d);
     });
+    var rga = ans.regimen || {};
+    if ((rga.formulas || []).length > 1 || rga.schedule) {
+      tcRefRow('多方次序 / 交替',
+        (rga.formulas || []).map(function(n, i){ return (i + 1) + '. ' + n; }).join(' → ') +
+        (rga.schedule ? '；' + rga.schedule : '') + (rga.doses ? '；' + rga.doses : '') +
+        (rga.evidence ? '（原文：' + rga.evidence + '）' : ''));
+    }
     var sjBox = $('tcSanjian'); clearNode(sjBox);
     var sj = ans.sanjian || {}, sjAny = false;
     ['表里观', '正邪观', '津液观'].forEach(function(k){
