@@ -39,12 +39,13 @@
     letter-spacing:.14em;color:var(--gold-soft);border:1px solid rgba(173,138,86,.55);
     border-radius:7px;padding:5px 7px;margin-top:5px;background:rgba(255,253,248,.65);
   }
-  .tabs{display:flex;background:#e8e1d4;padding:4px;border-radius:14px;margin-top:18px;gap:4px}
-  .tab{
-    flex:1;border:0;background:transparent;color:#727d75;padding:9px 8px;border-radius:11px;
-    font:inherit;font-size:14px;font-weight:600;letter-spacing:.05em;cursor:pointer;transition:all .18s ease;
+  .subtle-link{
+    background:none;border:0;color:#a49d90;font:inherit;font-size:11.5px;letter-spacing:.1em;
+    cursor:pointer;padding:6px 2px;text-decoration:none;opacity:.85;
   }
-  .tab.active{background:var(--card);color:var(--jade);box-shadow:0 2px 8px rgba(45,40,28,.09)}
+  .subtle-link:active{color:var(--jade)}
+  .footbar{text-align:center;padding:10px 0 2px}
+  .adminback{padding:2px 2px 4px;text-align:left}
   .card{
     background:var(--card);border:1px solid rgba(226,216,199,.85);border-radius:22px;padding:18px;
     margin:14px 0 14px;box-shadow:0 12px 34px rgba(70,58,35,.055);
@@ -137,8 +138,12 @@
   footer{font-size:11px;color:#9c9689;line-height:1.75;letter-spacing:.02em;padding:4px 6px 0}
   .hidden{display:none!important}
   .adminhead h2{
-    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:20px;font-weight:700;letter-spacing:.06em;margin:5px 0 0;color:var(--ink);
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:16.5px;font-weight:700;letter-spacing:.06em;margin:3px 0 0;color:var(--ink);
   }
+  .adminlogin{padding:16px 18px}
+  .adminlogin .authrow{margin-top:10px}
+  .adminpanel{padding:16px 18px}
+  #viewAdmin{max-width:540px;margin:0 auto}
   .row-between{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .adminlogin .eyebrow,.adminpanel .eyebrow{color:var(--gold)}
   .authrow{display:flex;gap:9px;align-items:center;margin-top:15px}
@@ -185,10 +190,6 @@
       </div>
       <span class="seal">私藏</span>
     </div>
-    <nav class="tabs" aria-label="页面切换">
-      <button id="tabTool" class="tab active" type="button">经方参考</button>
-      <button id="tabAdmin" class="tab" type="button">授权管理</button>
-    </nav>
   </header>
 
   <!-- ================= 经方参考 ================= -->
@@ -228,10 +229,12 @@
     <footer id="toolFooter">
       本页与公开问诊页、病历库不互通，不读取也不写入问诊数据。候选方来自既往医案的相似病案检索与规则/方名模型融合，仅供个人学习整理思路。
     </footer>
+    <div class="footbar"><button id="tabAdmin" class="subtle-link" type="button">授权管理</button></div>
   </div>
 
   <!-- ================= 授权管理 ================= -->
   <div id="viewAdmin" class="hidden">
+    <div class="adminback"><button id="tabTool" class="subtle-link" type="button">← 返回经方参考</button></div>
     <div id="adminLoginCard" class="card adminlogin">
       <div class="adminhead"><div class="eyebrow">ACCESS</div><h2>授权管理</h2></div>
       <div class="authrow">
