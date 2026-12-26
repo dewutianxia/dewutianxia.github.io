@@ -59,7 +59,7 @@ function check(text){
 }
 function expander(t,...body){return el('details','',el('summary','',t),...body)}
 function status(s){return div('notice',s)}
-function demoNotice(){return status('腾讯云联网演示，仅限虚构资料和示例图片。请勿填写真实姓名、病情或上传真实报告。')}
+function demoNotice(){return status('个人健康记录 · 请确认已征得填写人同意，资料保存在你的个人加密空间，仅本人及被授权的查看人可查阅。')}
 let dirty=false,busy=false,state={},poller,viewerTimer,visibilityRefresh=null
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
 function viewImage(src,text){const im=el('img','large');im.alt=text;Promise.resolve(src).then(u=>{im.src=u}).catch(error);show(text,im,muted('可用双指缩放查看细节。'))}
@@ -177,7 +177,7 @@ function uploader(images,kind='检查报告',change=()=>{}){
  zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag')}
  zone.ondragleave=()=>zone.classList.remove('drag')
  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('drag');handleFiles(Array.from(e.dataTransfer.files))}
- return stack(zone,expander('可以补哪些资料？',muted('按需选择舌苔、面部、下眼睑、腹部、小腿、足跟、患处照片，或检查报告、处方和出院记录。可为每张图标注日期和部位。演示时请用示例图，不发送真实照片。')),list)
+ return stack(zone,expander('可以补哪些资料？',muted('按需选择舌苔、面部、下眼睑、腹部、小腿、足跟、患处照片，或检查报告、处方和出院记录。可为每张图标注日期和部位。请确认已获得填写人同意再上传。')),list)
 }
 function paper(lines){
  const view=div('card paper')
@@ -448,7 +448,7 @@ function preview(){
  const checks=F.check(a,mode)
  if(checks.length)return show('还需核对 '+checks.length+' 项',...checks.map(f=>btn(labels[f.page]+'　'+f.label,()=>locate(f))))
  const answers=F.filter(a,mode),out=R.build(answers)
- const [consent,agreed]=check(editing?'我已核对本次修改，原答卷保留。':'确认使用虚构资料演示，同意将所填内容和图片保存到独立的腾讯云演示环境，由管理员及其授权的查看人查阅。')
+ const [consent,agreed]=check(editing?'我已核对本次修改，原答卷保留。':'我已获得填写人同意，同意将所填内容和图片保存到加密空间，仅本人及被授权的查看人查阅。')
  const controls=div('buttons',...F.steps(a).map(i=>btn('修改'+labels[i],()=>go(i),'text')))
  const submit=btn(editing?'保存核对稿':'确认提交',async()=>{
     if(!agreed.checked){consent.scrollIntoView({block:'center'});return msg('请先确认页面底部的说明。')}
@@ -472,7 +472,7 @@ function preview(){
 function supplement(id,doctor,done){
  const images=[],request=token(),text=el('textarea')
  text.placeholder='可写明遗漏的情况、变化或检查时间，也可仅上传图片。'
- const [confirm,c]=check('确认追加到尾号 '+id.slice(-6)+' 的记录，仅使用虚构资料。')
+ const [confirm,c]=check('确认追加到尾号 '+id.slice(-6)+' 的记录，资料保存在加密空间，仅本人及被授权的查看人查阅。')
  let changed=false
  const change=()=>{changed=dirty=true}
  text.oninput=change
@@ -524,7 +524,7 @@ function login(){
  ;[pin,pw,again].forEach(x=>x.onkeydown=e=>{if(e.key==='Enter')submit.click()})
  const intro=first
   ?'请按顺序启用（只需一次）：① 若出现腾讯云“页面访问提示”，等待约 3 秒点“确定访问”。② 若“启用码”一栏为空，请用同一部手机再扫一次本人启用码，或从电脑上的个人启用页复制启用码。③ 设置至少 10 位专用密码并妥善保管。'
-  :'请输入演示后台的专用密码（至少 10 位）。请勿与微信或腾讯云密码相同，也请勿在公用设备上保存。'
+  :'请输入后台的专用密码（至少 10 位）。请勿与微信或腾讯云密码相同，也请勿在公用设备上保存。'
  pageTop(div('card login stack',title(first?'首次启用医生后台':'医生登录'),muted(intro),
    first&&secret('启用码',pin),secret(first?'设置密码':'后台密码',pw),first&&secret('确认密码',again),submit,demoNotice()))
 }
@@ -553,13 +553,13 @@ async function mobile(on,days=1,reset=false){
  if(box.lan){
    const forever=box.lan.end-Date.now()>300*86400000
    const until=forever?'长期有效（直到你在后台手动停用）':dt(box.lan.end)
-   box.lan.note='【中医预诊·填写】请用手机打开下面的链接填写问卷：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n仅限虚构资料演示，请勿填写真实姓名、病情或上传真实报告。链接'+until+'。'
+   box.lan.note='【中医预诊·个人健康记录】请用手机打开下面的链接填写：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n请确认已征得填写人同意，资料保存在个人加密空间。链接'+until+'。'
    show('分享填写链接',div('tip','点“复制整段说明（含链接）”，直接粘贴发给填写人。对方可用手机流量或微信打开；若出现腾讯云“页面访问提示”，等约 3 秒点“确定访问”即可。只分享填写链接，请保管好后台密码。'),
-     codeBlock(box.lan),status('仅可使用虚构资料，链接'+(forever?'长期有效，直到你手动停用。':'到 '+until+' 为止。')+'请勿在群聊或公开平台传播。'),
+     codeBlock(box.lan),status('个人健康记录填写，链接'+(forever?'长期有效，直到你手动停用。':'到 '+until+' 为止。')+'请勿转发给无关人员。'),
      div('buttons',btn('换成 7 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,7,true)},'text'),btn('换成 30 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,30,true)},'text'),btn('换成长期有效',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,0,true)},'text')),
      btn('停用填写链接',async()=>{if(confirm('关闭后，尚未提交的问卷将无法提交。确认关闭？'))await mobile(false)},'danger'))
  }else show('生成填写链接',muted('发给少量指定的试填人，可完成填写和提交后补充。只有登录医生后台才能查看列表。'),
-   status('此网址仅供虚构资料演示。可选 24 小时、7 天、30 天或长期有效（直到你手动停用），随时可停用；到期不会删除已收记录。'),
+   status('此链接用于个人健康记录填写。可选 24 小时、7 天、30 天或长期有效（直到你手动停用），随时可停用；到期不会删除已收记录。'),
    div('buttons',btn('开启 24 小时试填',()=>mobile(true,1),'primary'),btn('开启 7 天',()=>mobile(true,7)),btn('开启 30 天',()=>mobile(true,30)),btn('长期有效（手动停用前）',()=>mobile(true,0))))
 }
 
@@ -605,9 +605,9 @@ async function inbox(){
  }
  term.oninput=()=>{query=term.value.trim();paint()}
  pageTop(stack(div('top',title('预诊记录'),div('buttons',btn('分享填写链接',()=>mobile()),anchor('＋ 新增记录','/pvtrial26/?work=1','btn primary'))),
-   status('腾讯云演示收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。只允许虚构资料。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text'),state.remote&&btn('导出文字备份',exportBackup,'text')),statusbar,list,
+ status('个人健康记录收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。请确认已征得填写人同意。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text'),state.remote&&btn('导出文字备份',exportBackup,'text')),statusbar,list,
    muted('建议每月点一次“导出文字备份”，重要记录另存 Word 并保存图片。'),
-  muted('退出时请点右上角的“退出”。问卷和资料只在本次独立的腾讯云演示环境中显示。')))
+  muted('退出时请点右上角的“退出”。资料只保存在你的个人加密空间。')))
  poller=setInterval(()=>{if(!document.hidden)refresh()},15000)
  if(visibilityRefresh)document.removeEventListener('visibilitychange',visibilityRefresh)
  visibilityRefresh=()=>{if(!document.hidden&&list.isConnected)refresh(true)}
@@ -696,7 +696,7 @@ async function detail(id,guest=false){
   for(const s of d.shares)shares.append(div('row',div('',el('b','',s.title),muted((s.used?'已领取':'未领取')+' · '+dt(s.expires)+' 到期')),btn('撤销',async()=>{await api('revoke',{id,grant:s.id});await detail(id);msg('已撤销访问权限')},'danger')))
   const audit=expander('最近操作',...d.history.map(i=>div('raw',dt(i.at)+'　'+i.label)))
   body.append(shares,div('card noPrint',audit),
-    btn('删除本条演示记录',()=>show('确认删除这条记录？',muted('答卷、核对稿、补充和全部图片会一起删除，无法恢复。'),
+    btn('删除本条记录',()=>show('确认删除这条记录？',muted('答卷、核对稿、补充和全部图片会一起删除，无法恢复。'),
      btn('确认删除',async()=>{await api('delete',{id,revision:d.revision});modal.close();location.replace('/pvtrial26/admin')},'danger'),btn('取消',()=>modal.close())),'text danger noPrint'))
  }
  pageTop(div('sheet',body))
