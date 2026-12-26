@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex, nofollow">
+<title>经方参考 · 私人版</title>
+<style>
+  :root { --bg:#f3f5f2; --card:#ffffff; --ink:#1f2933; --muted:#667085; --brand:#0f766e; --brand2:#115e59; --line:#e3e8e2; --warn-bg:#fff7ed; --warn-ink:#9a3412; --chip:#ecfdf5; --chip-ink:#065f46; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; padding-bottom: 48px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 24px; }
+  header { padding: 10px 2px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 21px; margin: 0; letter-spacing: .5px; color: var(--brand2); }
+  header .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; background: #fff; }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
+  label.field { display: block; font-size: 13.5px; color: var(--muted); margin: 10px 2px 5px; font-weight: 600; }
+  input[type=text], input[type=password], textarea, select { width: 100%; border: 1px solid #d5ddd5; border-radius: 12px; padding: 11px 12px; font: inherit; color: var(--ink); background: #fbfcfb; outline: none; }
+  input:focus, textarea:focus, select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); background: #fff; }
+  textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
+  #body { min-height: 170px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row .grow { flex: 1; }
+  .mini { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
+  .btns { display: flex; gap: 10px; margin-top: 14px; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+  .primary { flex: 1; background: var(--brand); color: #fff; font-weight: 700; font-size: 16.5px; letter-spacing: .5px; }
+  .primary:active { background: var(--brand2); }
+  .primary[disabled] { opacity: .55; }
+  .ghost { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+  .status { font-size: 13.5px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+  .status.err { color: #b42318; }
+  .meta { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; word-break: break-word; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .cand { display: flex; gap: 11px; padding: 12px 2px; border-top: 1px dashed var(--line); align-items: flex-start; }
+  .cand:first-of-type { border-top: 0; }
+  .rank { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; background: var(--chip); color: var(--chip-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; margin-top: 1px; }
+  .cand.first .rank { background: var(--brand); color: #fff; }
+  .cand .nm { font-size: 17px; font-weight: 700; letter-spacing: .3px; line-height: 1.35; word-break: break-all; }
+  .cand.first .nm { color: var(--brand2); }
+  .chips { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11.5px; background: #f2f6f2; color: #475467; border-radius: 999px; padding: 2px 8px; }
+  .chip b { font-weight: 600; color: #344054; }
+  .score { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+  .cand-ev { font-size: 12px; color: #475467; margin-top: 5px; line-height: 1.55; }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+  .sec { border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; }
+  .sec:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .sec-title { font-size: 14.5px; font-weight: 700; color: var(--brand2); margin-bottom: 6px; }
+  .an-sub { font-size: 13px; font-weight: 700; color: #344054; margin: 10px 0 4px; }
+  .an-item { background: #fafcfa; border: 1px solid #eef2ee; border-radius: 10px; padding: 8px 10px; margin: 6px 0; }
+  .an-line { font-size: 13px; color: #344054; line-height: 1.65; margin-top: 3px; word-break: break-word; }
+  .an-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 4px; }
+  .factchip { display: inline-block; font-size: 12px; background: var(--chip); color: var(--chip-ink); border-radius: 999px; padding: 2px 8px; margin: 2px 4px 2px 0; }
+  .factchip.neg { background: #f2f4f7; color: #667085; }
+  .kv { font-size: 13px; line-height: 1.7; margin: 4px 0; }
+  .kv .k { color: var(--muted); font-weight: 600; }
+  .kv .v { display: inline; }
+  .st { display: inline-block; font-size: 11px; color: #475467; background: #eef2f0; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+  .sec-note { font-size: 12.5px; color: var(--warn-ink); background: var(--warn-bg); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.55; }
+  .cands-head { font-size: 14.5px; font-weight: 700; color: var(--brand2); border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; margin-bottom: 2px; }
+  footer { font-size: 12px; color: var(--muted); line-height: 1.65; padding: 2px 4px; }
+  .hidden { display: none !important; }
+  @media (min-width: 680px) { body { padding-top: 8px; } #body { min-height: 150px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>经方参考 · 私人版</h1>
+    <span class="badge">仅个人学习参考</span>
+  </header>
+
+  <div class="warn">
+    ⚠️ 本工具只把您粘贴的病历文字做模式匹配，输出<b>候选方</b>供学习参考，<b>不是诊断，也不是处方</b>；请勿据此自行用药，须由执业中医师面诊确认。页面由个人私有部署、凭授权码使用；输入文字只用于本次推演，不保存、不写入病历库。
+  </div>
+
+  <div class="card">
+    <label class="field" for="code">授权码</label>
+    <input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="请输入我发给您的授权码（JF 开头）">
+    <div class="mini">授权码由开通人（我）发放；需要新增、续期或停用，直接找我。授权码只保存在本机浏览器，方便下次使用。</div>
+
+    <label class="field" for="body" style="margin-top:14px">完整病历（整段粘贴）</label>
+    <textarea id="body" placeholder="在问诊工具的病历页面点“复制病历文字”，把复制的整份病历原样粘贴到这里（主诉、现病史、四诊、舌脉等都在里面，不用拆分）。"></textarea>
+    <div class="mini">整份粘贴即可，不用再单独填主诉或四诊。</div>
+
+    <div class="row" style="margin-top:12px">
+      <div class="grow">
+        <label class="field" for="top" style="margin-top:0">显示候选方数量</label>
+        <select id="top"><option value="5">5 首</option><option value="8" selected>8 首</option><option value="12">12 首</option></select>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button id="go" class="primary" type="button">生成候选方</button>
+      <button id="clear" class="ghost" type="button">清空</button>
+    </div>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div id="resultCard" class="card hidden">
+    <div id="meta" class="meta"></div>
+    <div class="sec-note">下面是模型的“分析草稿”：四诊 → 基础病机 → 复合病机 → 法度 → 方证 → 候选方。每一环都可能判断错，仅供学习参考，须由医生结合面诊核对；候选方不是处方。</div>
+    <div id="analysis"></div>
+    <div class="cands-head">候选方（按融合分排序；仅候选，不是处方）</div>
+    <div id="cands"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:13.5px;font-weight:700;color:var(--brand2);margin-bottom:6px">怎么用（三步）</div>
+    <div style="font-size:13.5px;line-height:1.75;color:#344054">
+      1) 在问诊工具里打开病历，点“复制病历文字”（整份复制）；<br>
+      2) 打开本页，把整段病历原样粘贴到上面的框里，不用拆分；<br>
+      3) 点“生成候选方”，看前 5–8 首候选方与依据；最终由医生确认。
+    </div>
+    <div class="mini" style="margin-top:8px">手机在任何地方（Wi-Fi / 流量）都能打开；电脑不需要开机。</div>
+  </div>
+
+  <footer>
+    本页与公开问诊页、病历库不互通，不读取也不写入问诊数据。候选方来自既往医案的相似病案检索 + 规则/方名模型融合，仅供个人学习与整理思路。
+  </footer>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var API_BASE = 'https://cloud1-d2g9b9kpyea89837a-1500913126.ap-shanghai.app.tcloudbase.com/jfref';
+  var codeEl = $('code'), bodyEl = $('body'), topEl = $('top');
+  var goBtn = $('go'), clearBtn = $('clear'), statusEl = $('status');
+  var resultCard = $('resultCard'), metaEl = $('meta'), candsEl = $('cands'), analysisEl = $('analysis');
+  try { var sc = localStorage.getItem('jfref_code'); if (sc) codeEl.value = sc; } catch(e) {}
+  var CH = { retr: '相似病案', rule: '规则', fnb: '方名NB', v30: '近邻30', soft: '组成相近' };
+
+  function setStatus(msg, isErr) {
+    statusEl.textContent = msg || '';
+    statusEl.className = 'status' + (isErr ? ' err' : '');
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clearNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function addLine(parent, txt) { if (txt) parent.appendChild(el('div', 'an-line', txt)); }
+  function addNote(parent, txt) { if (txt) parent.appendChild(el('div', 'an-note', txt)); }
+  function chipWrap() { return el('span', 'v'); }
+  function factLabel(x) {
+    if (x.term === '（正常）' || x.term === '(正常)') return (x.raw || '') + '（正常）';
+    return x.term + (x.raw && x.raw !== x.term ? '（' + x.raw + '）' : '');
+  }
+  function addChips(parent, items, neg) {
+    (items || []).forEach(function(t){ parent.appendChild(el('span', 'factchip' + (neg ? ' neg' : ''), t)); });
+  }
+  function makeSec(title) {
+    var s = el('div', 'sec');
+    s.appendChild(el('div', 'sec-title', title));
+    return s;
+  }
+
+  function renderAnalysis(a) {
+    clearNode(analysisEl);
+    if (!a) { addNote(analysisEl, '本次未返回分析数据。'); return; }
+    // ① 四诊：抽取出的事实
+    var s1 = makeSec('① 四诊（从病历文字抽取的事实）');
+    var f = a.facts || {};
+    if ((f.positive || []).length) {
+      var p = el('div', 'kv');
+      p.appendChild(el('span', 'k', '阳性所见：'));
+      var w = chipWrap();
+      (f.positive || []).forEach(function(x){ w.appendChild(el('span', 'factchip', factLabel(x))); });
+      p.appendChild(w); s1.appendChild(p);
+    } else {
+      addNote(s1, '未匹配到标准四诊词（仍可看下方模型预测的病机）。');
+    }
+    if ((f.negative || []).length) {
+      var pn = el('div', 'kv');
+      pn.appendChild(el('span', 'k', '阴性 / 排除：'));
+      var wn = chipWrap();
+      addChips(wn, (f.negative || []).map(factLabel), true);
+      pn.appendChild(wn); s1.appendChild(pn);
+    }
+    if (a.basic && (a.basic.untagged || []).length) addNote(s1, '未归类的词：' + a.basic.untagged.join('、'));
+    addNote(s1, '依据：病历文字的词典最长匹配；“未匹配到”不等于没有，请医生核对。');
+    analysisEl.appendChild(s1);
+
+    // ② 基础病机
+    var s2 = makeSec('② 基础病机（候选）');
+    var b = a.basic || {};
+    var fromText = b.fromText || [];
+    fromText.forEach(function(it){
+      var box = el('div', 'an-item');
+      var line = el('div');
+      line.appendChild(el('b', '', it.tag));
+      line.appendChild(el('span', 'st', it.status === 'candidate' ? '直接证据' : '规则回推·可能'));
+      box.appendChild(line);
+      if ((it.support || []).length) addLine(box, '依据：' + it.support.join('、'));
+      if ((it.rules || []).length) addLine(box, '规则回推：' + it.rules.join('、'));
+      if (it.def) addNote(box, it.def);
+      s2.appendChild(box);
+    });
+    if ((b.byModel || []).length) {
+      var pm = el('div', 'kv');
+      pm.appendChild(el('span', 'k', '模型补充预测：'));
+      var wm = chipWrap();
+      addChips(wm, b.byModel, false);
+      pm.appendChild(wm); s2.appendChild(pm);
+      addNote(s2, '模型补充预测只给倾向，未在本次文字中逐项匹配到直接依据。');
+    }
+    if (!fromText.length && !(b.byModel || []).length) addNote(s2, '证据不足，未推断出基础病机候选。');
+    analysisEl.appendChild(s2);
+
+    // ③ 复合病机：约分 + 六经 + 四证
+    var s3 = makeSec('③ 复合病机（约分 / 六经 / 四证）');
+    var cp = a.composite || {};
+    var yf = cp.yuefen || {};
+    s3.appendChild(el('div', 'an-sub', '约分（复合病机）候选'));
+    if (yf.abstain) addNote(s3, '⚠ ' + (yf.abstainReason || '没有约分满足全部槽位证据；以下仅为参考排序'));
+    (yf.candidates || []).forEach(function(k, idx){
+      var box = el('div', 'an-item');
+      var line = el('div');
+      line.appendChild(el('b', '', (idx + 1) + '. ' + k.name));
+      line.appendChild(el('span', 'st', k.contained ? '槽位全覆盖' : '仅参考排序'));
+      box.appendChild(line);
+      addLine(box, '模型分 ' + Number(k.score).toFixed(2) + ' · 槽覆盖 ' + Math.round(k.coverage * 100) + '% · 历史案数 ' + k.priorCases);
+      s3.appendChild(box);
+    });
+    if (!(yf.candidates || []).length) addNote(s3, '无约分候选。');
+    addNote(s3, '约分是按基础病机组合出的候选，不是定论。');
+
+    s3.appendChild(el('div', 'an-sub', '六经'));
+    var lj = cp.liujing || {};
+    addLine(s3, '模型建议：' + (lj.suggested || '未定') + '（' + (lj.type || '未定') + '）');
+    if ((lj.special || []).length) addLine(s3, '需鉴别的特殊候选：' + lj.special.join('、'));
+    if ((lj.evidence || []).length) {
+      var lvl = { high: '高', medium: '中', low: '低' };
+      addLine(s3, '信号：' + lj.evidence.map(function(e){ return e.channel + '（' + (lvl[e.level] || e.level) + '：' + (e.tags || []).join('、') + '）'; }).join('；'));
+    }
+    addNote(s3, lj.note || '');
+
+    s3.appendChild(el('div', 'an-sub', '四证 / 合证'));
+    var sz = cp.sizheng || {}, fen = sz.fen || {};
+    var presentParts = [];
+    Object.keys(fen).forEach(function(k){
+      var v = fen[k];
+      if (v.state === 'present') presentParts.push(k + '（' + (v.direction && v.direction.length ? v.direction.join('/') : '—') + '；' + ((v.support || []).join('、') || '—') + '）');
+    });
+    addLine(s3, '四证：' + (presentParts.length ? presentParts.join('；') : '未明确'));
+    addLine(s3, '合证候选：' + ((sz.he || []).join('、') || '未定'));
+    addNote(s3, sz.note || '');
+    analysisEl.appendChild(s3);
+
+    // ④ 法度
+    var s4 = makeSec('④ 法度（候选）');
+    (a.fadu || []).forEach(function(x, idx){
+      var box = el('div', 'an-item');
+      var line = el('div');
+      line.appendChild(el('b', '', (idx + 1) + '. ' + x.name));
+      line.appendChild(el('span', 'st', '分 ' + Number(x.score).toFixed(1)));
+      box.appendChild(line);
+      var bits = [];
+      if (x.direction && x.direction !== '—') bits.push('方向：' + x.direction);
+      if ((x.hit || []).length) bits.push('命中标签：' + x.hit.join('、'));
+      if ((x.mainDrugs || []).length) bits.push('主药：' + x.mainDrugs.join('、'));
+      if ((x.formulaZhen || []).length) bits.push('对应方阵：' + x.formulaZhen.join('、'));
+      if (bits.length) addLine(box, bits.join('；'));
+      if (x.applicable) addNote(box, '适用：' + x.applicable);
+      s4.appendChild(box);
+    });
+    if (!(a.fadu || []).length) addNote(s4, '病机证据不足，未推出法度候选。');
+    analysisEl.appendChild(s4);
+
+    // ⑤ 方证（对应候选方）
+    var s5 = makeSec('⑤ 方证（对应候选方）');
+    (a.fangzheng || []).forEach(function(x){
+      var box = el('div', 'an-item');
+      var line = el('div');
+      line.appendChild(el('b', '', '【' + x.name + '】'));
+      if (x.zhen) line.appendChild(el('span', 'st', x.zhen));
+      box.appendChild(line);
+      if (x.missing) addNote(box, x.note || '方证资料库暂无此方');
+      else {
+        if (x.indication) addLine(box, '使用指征：' + x.indication);
+        if (x.bingji) addLine(box, '病机：' + x.bingji);
+        if (x.yaozhengChain) addLine(box, '药证链：' + x.yaozhengChain);
+        if (x.contra) addLine(box, '禁忌：' + x.contra);
+      }
+      s5.appendChild(box);
+    });
+    if (!(a.fangzheng || []).length) addNote(s5, '无方证资料。');
+    analysisEl.appendChild(s5);
+  }
+
+  function render(data) {
+    renderAnalysis(data.analysis);
+    metaEl.textContent = '';
+    if (data.meta) {
+      if (data.meta.predTags && data.meta.predTags.length) {
+        var p1 = el('div'); p1.appendChild(el('b', '', '预测标签：'));
+        p1.appendChild(document.createTextNode(data.meta.predTags.slice(0, 16).join('、')));
+        metaEl.appendChild(p1);
+      }
+      if (data.meta.predFadu && data.meta.predFadu.length) {
+        var p2 = el('div'); p2.appendChild(el('b', '', '候选法度：'));
+        p2.appendChild(document.createTextNode(data.meta.predFadu.slice(0, 5).join('、')));
+        metaEl.appendChild(p2);
+      }
+    }
+    candsEl.textContent = '';
+    var list = data.candidates || [];
+    if (!list.length) { candsEl.appendChild(el('div', 'empty', '没有生成候选方，请检查输入。')); return; }
+    var evMap = {};
+    ((data.analysis && data.analysis.candidateEvidence) || []).forEach(function(x){ evMap[x.name] = x; });
+    list.forEach(function(x, idx){
+      var card = el('div', 'cand' + (idx === 0 ? ' first' : ''));
+      card.appendChild(el('div', 'rank', String(x.rank)));
+      var main = el('div', 'grow');
+      main.appendChild(el('div', 'nm', x.name));
+      var chips = el('div', 'chips');
+      var rb = x.rankBy || {};
+      Object.keys(rb).forEach(function(k){
+        var c = el('span', 'chip');
+        c.appendChild(document.createTextNode((CH[k] || k) + ' '));
+        c.appendChild(el('b', '', '#' + rb[k]));
+        chips.appendChild(c);
+      });
+      main.appendChild(chips);
+      main.appendChild(el('div', 'score', 'RRF 融合分 ' + Number(x.score).toFixed(3)));
+      var ev = evMap[x.name];
+      if (ev && (ev.fadu || ev.zhen)) {
+        main.appendChild(el('div', 'cand-ev', '法度：' + (ev.fadu || '—') + ' ｜ 方阵：' + (ev.zhen || '—') + ((ev.drugHits || []).length ? ' ｜ 主药命中：' + ev.drugHits.join('、') : '')));
+      }
+      card.appendChild(main);
+      candsEl.appendChild(card);
+    });
+  }
+
+  function submit() {
+    var code = codeEl.value.trim().toUpperCase();
+    var body = bodyEl.value.trim();
+    var top = parseInt(topEl.value, 10) || 8;
+    if (!code) { setStatus('请先输入授权码（由开通人发给您）', true); codeEl.focus(); return; }
+    if (!body) { setStatus('请先把复制的整份病历粘贴到框里', true); bodyEl.focus(); return; }
+    try { localStorage.setItem('jfref_code', code); } catch(e) {}
+    goBtn.disabled = true; setStatus('正在推演候选方…');
+    fetch(API_BASE + '/api/recommend', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, body: body, top: top })
+    }).then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
+      .then(function(res){
+        if (!res.body || !res.body.ok) {
+          setStatus((res.body && res.body.error) || ('请求失败（' + res.status + '）'), true);
+          return;
+        }
+        render(res.body); resultCard.classList.remove('hidden');
+        setStatus('已生成 ' + (res.body.candidates || []).length + ' 首候选方（用时 ' + res.body.elapsed + ' 秒）；仅供学习参考，须医生确认。');
+        resultCard.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }).catch(function(e){ setStatus('网络连接失败，请检查手机网络后重试。', true); })
+      .finally(function(){ goBtn.disabled = false; });
+  }
+
+  goBtn.addEventListener('click', submit);
+  clearBtn.addEventListener('click', function(){
+    bodyEl.value = ''; candsEl.textContent = ''; metaEl.textContent = '';
+    resultCard.classList.add('hidden'); setStatus('');
+  });
+})();
+</script>
+</body>
+</html>

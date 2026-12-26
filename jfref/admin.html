@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex, nofollow">
+<title>经方参考 · 授权管理</title>
+<style>
+  :root { --bg:#f3f5f2; --card:#fff; --ink:#1f2933; --muted:#667085; --brand:#0f766e; --brand2:#115e59; --line:#e3e8e2; --chip:#ecfdf5; --chip-ink:#065f46; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; padding-bottom:40px; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px 14px; }
+  h1 { font-size:20px; margin:6px 2px 12px; color:var(--brand2); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:14px; }
+  label { display:block; font-size:13.5px; color:var(--muted); font-weight:600; margin:10px 2px 5px; }
+  input, select { width:100%; border:1px solid #d5ddd5; border-radius:12px; padding:11px 12px; font:inherit; background:#fbfcfb; outline:none; }
+  input:focus, select:focus { border-color:var(--brand); background:#fff; }
+  button { font:inherit; border:0; border-radius:12px; padding:11px 14px; cursor:pointer; }
+  .primary { width:100%; background:var(--brand); color:#fff; font-weight:700; font-size:16px; margin-top:14px; }
+  .ghost { background:#fff; color:var(--muted); border:1px solid var(--line); padding:7px 11px; font-size:13px; }
+  .status { font-size:13.5px; color:var(--muted); margin-top:10px; min-height:20px; }
+  .status.err { color:#b42318; }
+  .newcode { margin-top:12px; padding:12px; border-radius:12px; background:var(--chip); border:1px solid #a7f3d0; display:none; }
+  .newcode .code { font-family: ui-monospace, Consolas, monospace; font-size:22px; font-weight:700; color:var(--chip-ink); letter-spacing:1px; word-break:break-all; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  .codelist { margin-top:6px; }
+  .item { border-top:1px dashed var(--line); padding:11px 2px; }
+  .item:first-child { border-top:0; }
+  .item .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .item .code { font-family: ui-monospace, Consolas, monospace; font-size:17px; font-weight:700; letter-spacing:.5px; }
+  .badge { font-size:11.5px; border-radius:999px; padding:2px 8px; background:#ecfdf5; color:#065f46; }
+  .badge.off { background:#fef2f2; color:#b42318; }
+  .meta { font-size:12.5px; color:var(--muted); margin-top:4px; line-height:1.6; }
+  .item .ops { margin-top:7px; display:flex; gap:8px; }
+  .empty { color:var(--muted); font-size:14px; padding:8px 2px; }
+  .hint { font-size:12px; color:var(--muted); line-height:1.55; margin-top:8px; }
+  footer { font-size:12px; color:var(--muted); padding:2px 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>经方参考 · 授权管理</h1>
+
+  <div class="card">
+    <label for="admin">管理员口令</label>
+    <input id="admin" type="password" autocomplete="off" placeholder="请输入管理员口令">
+    <div class="row" style="margin-top:10px">
+      <button id="loadBtn" class="primary" type="button" style="margin-top:0">验证并载入授权码</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div class="hint">管理员口令只在本会话内存中使用，不写入浏览器存储。授权管理页地址请勿转发给别人。</div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="card">
+      <div style="font-weight:700;color:var(--brand2);margin-bottom:2px">新开一个授权码</div>
+      <label for="label">备注（给谁用）</label>
+      <input id="label" type="text" maxlength="40" placeholder="例如：给张医生 / 家人">
+      <div class="row">
+        <div>
+          <label for="days">有效期</label>
+          <select id="days">
+            <option value="0">永久（手动停用前有效）</option>
+            <option value="7">7 天</option>
+            <option value="30" selected>30 天</option>
+            <option value="90">90 天</option>
+            <option value="365">1 年</option>
+          </select>
+        </div>
+        <div>
+          <label for="quota">使用次数上限</label>
+          <select id="quota">
+            <option value="0">不限次数</option>
+            <option value="50">50 次</option>
+            <option value="100">100 次</option>
+            <option value="200">200 次</option>
+            <option value="500">500 次</option>
+          </select>
+        </div>
+      </div>
+      <button id="createBtn" class="primary" type="button">生成授权码</button>
+      <div id="newcode" class="newcode">
+        <div class="meta" style="margin-top:0">新授权码已生成，复制发给对方：</div>
+        <div class="code" id="newcodeVal"></div>
+        <div class="ops" style="margin-top:8px"><button class="ghost" id="copyNew" type="button">复制授权码</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-weight:700;color:var(--brand2)">已开授权码</div>
+        <button class="ghost" id="refreshBtn" type="button">刷新</button>
+      </div>
+      <div id="list" class="codelist"></div>
+    </div>
+  </div>
+
+  <footer>仅用于个人学习参考工具的权限管理；授权码不对应真实身份，停用后对方立即无法使用。请勿在此记录患者隐私。</footer>
+</div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var adminEl=$('admin'), statusEl=$('status'), mainEl=$('main'), listEl=$('list');
+  var admin = '';
+  var API_BASE = 'https://cloud1-d2g9b9kpyea89837a-1500913126.ap-shanghai.app.tcloudbase.com/jfref';
+  function setStatus(msg, err){ statusEl.textContent = msg || ''; statusEl.className='status'+(err?' err':''); }
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
+  function api(action, body){
+    return fetch(API_BASE + '/api/admin/'+action, { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Admin-Code': admin }, body: JSON.stringify(body||{}) })
+      .then(function(r){ return r.json().then(function(j){ return {status:r.status, body:j}; }); });
+  }
+  function fmtTime(ms){ if(!ms) return '—'; var d=new Date(ms); function p(n){ return n<10?'0'+n:n; } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function copyText(t){
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ setStatus('已复制授权码 '+t); }, function(){ setStatus('复制失败，请长按授权码手动复制', true); }); }
+    else { setStatus('请长按授权码手动复制'); }
+  }
+  function itemState(c){
+    if(!c.active) return {cls:'badge off', text:'已停用'};
+    if(c.expiresAt && Date.now() > c.expiresAt) return {cls:'badge off', text:'已过期'};
+    if(c.quota && c.used >= c.quota) return {cls:'badge off', text:'次数用完'};
+    return {cls:'badge', text:'有效'};
+  }
+  function render(list){
+    listEl.textContent='';
+    if(!list.length){ listEl.appendChild(el('div','empty','还没有授权码，先在上方新开一个。')); return; }
+    list.forEach(function(c){
+      var it=el('div','item');
+      var top=el('div','top');
+      top.appendChild(el('span','code',c.code));
+      var st=itemState(c); top.appendChild(el('span',st.cls,st.text));
+      if(c.label) top.appendChild(el('span','meta',c.label));
+      it.appendChild(top);
+      var used=c.used||0; var q=c.quota?(' / '+c.quota):'';
+      it.appendChild(el('div','meta','已用 '+used+q+' 次 · 有效期至：'+(c.expiresAt?fmtTime(c.expiresAt):'永久（手动停用前）')));
+      if(c.lastUsedAt) it.appendChild(el('div','meta','最近使用：'+fmtTime(c.lastUsedAt)));
+      var ops=el('div','ops');
+      var bc=el('button','ghost','复制授权码'); bc.type='button'; bc.addEventListener('click', function(){ copyText(c.code); });
+      ops.appendChild(bc);
+      var bt=el('button','ghost', c.active?'停用':'重新启用'); bt.type='button';
+      bt.addEventListener('click', function(){
+        bt.disabled=true;
+        api('set',{code:c.code, active:!c.active}).then(function(res){
+          if(res.body && res.body.ok){ setStatus(c.active?'已停用 '+c.code:'已重新启用 '+c.code); loadList(); }
+          else { setStatus((res.body&&res.body.error)||'操作失败', true); bt.disabled=false; }
+        }).catch(function(){ setStatus('网络错误', true); bt.disabled=false; });
+      });
+      ops.appendChild(bt);
+      it.appendChild(ops);
+      listEl.appendChild(it);
+    });
+  }
+  function loadList(){
+    return api('list',{}).then(function(res){
+      if(res.body && res.body.ok){ render(res.body.codes||[]); mainEl.style.display='block'; setStatus(''); }
+      else { setStatus((res.body&&res.body.error)||'管理员口令不正确', true); mainEl.style.display='none'; }
+    }).catch(function(){ setStatus('网络错误，请稍后再试', true); });
+  }
+  $('loadBtn').addEventListener('click', function(){
+    admin = adminEl.value.trim();
+    if(!admin){ setStatus('请输入管理员口令', true); return; }
+    setStatus('验证中…');
+    loadList();
+  });
+  $('refreshBtn').addEventListener('click', function(){ loadList(); });
+  $('createBtn').addEventListener('click', function(){
+    var label=$('label').value.trim(); var days=parseInt($('days').value,10)||0; var quota=parseInt($('quota').value,10)||0;
+    $('createBtn').disabled=true;
+    api('create',{label:label, days:days, quota:quota}).then(function(res){
+      $('createBtn').disabled=false;
+      if(res.body && res.body.ok){
+        $('newcodeVal').textContent=res.body.code; $('newcode').style.display='block';
+        $('label').value=''; setStatus('已生成授权码 '+res.body.code); loadList();
+      } else { setStatus((res.body&&res.body.error)||'生成失败', true); }
+    }).catch(function(){ $('createBtn').disabled=false; setStatus('网络错误，请稍后再试', true); });
+  });
+  $('copyNew').addEventListener('click', function(){ var t=$('newcodeVal').textContent; if(t) copyText(t); });
+})();
+</script>
+</body>
+</html>
