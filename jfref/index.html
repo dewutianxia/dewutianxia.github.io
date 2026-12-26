@@ -11,19 +11,23 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
   body { background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; padding-bottom: 48px; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 24px; }
-  header { padding: 10px 2px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-  header h1 { font-size: 21px; margin: 0; letter-spacing: .5px; color: var(--brand2); }
-  header .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; background: #fff; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px 24px; }
+  header { padding: 8px 2px 12px; }
+  .brandline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .5px; color: var(--brand2); }
+  .badge { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; background: #fff; }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; }
+  .tab { flex: 1; padding: 10px 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
   .warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin-bottom: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
   label.field { display: block; font-size: 13.5px; color: var(--muted); margin: 10px 2px 5px; font-weight: 600; }
   input[type=text], input[type=password], textarea, select { width: 100%; border: 1px solid #d5ddd5; border-radius: 12px; padding: 11px 12px; font: inherit; color: var(--ink); background: #fbfcfb; outline: none; }
   input:focus, textarea:focus, select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.12); background: #fff; }
   textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
-  #body { min-height: 170px; }
+  #body { min-height: 190px; }
   .row { display: flex; gap: 10px; align-items: center; }
-  .row .grow { flex: 1; }
+  .row > div { flex: 1; }
   .mini { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.45; }
   .btns { display: flex; gap: 10px; margin-top: 14px; }
   button { font: inherit; border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
@@ -62,64 +66,157 @@
   .st { display: inline-block; font-size: 11px; color: #475467; background: #eef2f0; border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
   .sec-note { font-size: 12.5px; color: var(--warn-ink); background: var(--warn-bg); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.55; }
   .cands-head { font-size: 14.5px; font-weight: 700; color: var(--brand2); border-top: 1px dashed var(--line); margin-top: 12px; padding-top: 12px; margin-bottom: 2px; }
+  .saved { background: var(--chip); border: 1px solid #a7f3d0; color: var(--chip-ink); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 12px 0 4px; }
+  .linkbtn { background: none; border: 0; color: var(--brand); text-decoration: underline; padding: 0 0 0 4px; font: inherit; font-size: 13px; cursor: pointer; }
+  .newcode { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--chip); border: 1px solid #a7f3d0; display: none; }
+  .newcode .code { font-family: ui-monospace, Consolas, monospace; font-size: 22px; font-weight: 700; color: var(--chip-ink); letter-spacing: 1px; word-break: break-all; }
+  .item { border-top: 1px dashed var(--line); padding: 11px 2px; }
+  .item:first-child { border-top: 0; }
+  .item .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .item .code { font-family: ui-monospace, Consolas, monospace; font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .item .ops { margin-top: 7px; display: flex; gap: 8px; }
+  .chip2 { font-size: 11.5px; border-radius: 999px; padding: 2px 8px; background: #ecfdf5; color: #065f46; }
+  .chip2.off { background: #fef2f2; color: #b42318; }
   footer { font-size: 12px; color: var(--muted); line-height: 1.65; padding: 2px 4px; }
   .hidden { display: none !important; }
-  @media (min-width: 680px) { body { padding-top: 8px; } #body { min-height: 150px; } }
+  @media (min-width: 680px) { body { padding-top: 8px; } #body { min-height: 160px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>经方参考 · 私人版</h1>
-    <span class="badge">仅个人学习参考</span>
+    <div class="brandline">
+      <h1>经方参考 · 私人版</h1>
+      <span class="badge">仅个人学习参考</span>
+    </div>
+    <nav class="tabs">
+      <button id="tabTool" class="tab active" type="button">经方参考</button>
+      <button id="tabAdmin" class="tab" type="button">授权管理</button>
+    </nav>
   </header>
 
-  <div class="warn">
-    ⚠️ 本工具只把您粘贴的病历文字做模式匹配，输出<b>候选方</b>供学习参考，<b>不是诊断，也不是处方</b>；请勿据此自行用药，须由执业中医师面诊确认。页面由个人私有部署、凭授权码使用；输入文字只用于本次推演，不保存、不写入病历库。
-  </div>
+  <!-- ================= 经方参考 ================= -->
+  <div id="viewTool">
+    <div class="warn">
+      ⚠️ 本工具只把您粘贴的病历文字做模式匹配，输出分析草稿与<b>候选方</b>供学习参考，<b>不是诊断，也不是处方</b>；请勿据此自行用药，须由执业中医师面诊确认。输入文字只用于本次推演，不保存、不写入病历库。
+    </div>
 
-  <div class="card">
-    <label class="field" for="code">授权码</label>
-    <input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="请输入我发给您的授权码（JF 开头）">
-    <div class="mini">授权码由开通人（我）发放；需要新增、续期或停用，直接找我。授权码只保存在本机浏览器，方便下次使用。</div>
-
-    <label class="field" for="body" style="margin-top:14px">完整病历（整段粘贴）</label>
-    <textarea id="body" placeholder="在问诊工具的病历页面点“复制病历文字”，把复制的整份病历原样粘贴到这里（主诉、现病史、四诊、舌脉等都在里面，不用拆分）。"></textarea>
-    <div class="mini">整份粘贴即可，不用再单独填主诉或四诊。</div>
-
-    <div class="row" style="margin-top:12px">
-      <div class="grow">
-        <label class="field" for="top" style="margin-top:0">显示候选方数量</label>
-        <select id="top"><option value="5">5 首</option><option value="8" selected>8 首</option><option value="12">12 首</option></select>
+    <div class="card">
+      <div id="codeBox">
+        <label class="field" for="code">授权码</label>
+        <input id="code" type="text" autocapitalize="characters" autocomplete="off" placeholder="请输入我发给您的授权码（JF 开头）">
+        <div class="mini">授权码由开通人（我）发放。填过一次后本浏览器会自动记住，不用每次再填；同一台手机换浏览器或换微信号打开时，需要再填一次。</div>
       </div>
+      <div id="codeSaved" class="saved hidden">
+        已记住授权码 <b id="codeMask"></b><button id="changeCode" class="linkbtn" type="button">更换授权码</button>
+      </div>
+      <div id="adminMode" class="saved hidden">
+        管理员模式：已记住管理员口令，无需再填授权码。<button id="exitAdminFromTool" class="linkbtn" type="button">退出管理员</button>
+      </div>
+
+      <label class="field" for="body" style="margin-top:14px">完整病历（整段粘贴）</label>
+      <textarea id="body" placeholder="在问诊工具的病历页面点“复制病历文字”，把复制的整份病历原样粘贴到这里（主诉、现病史、四诊、舌脉等都在里面，不用拆分）。"></textarea>
+      <div class="mini">整份粘贴即可，不用再单独填主诉或四诊。</div>
+
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label class="field" for="top" style="margin-top:0">显示候选方数量</label>
+          <select id="top"><option value="5">5 首</option><option value="8" selected>8 首</option><option value="12">12 首</option></select>
+        </div>
+      </div>
+
+      <div class="btns">
+        <button id="go" class="primary" type="button">生成候选方</button>
+        <button id="clear" class="ghost" type="button">清空</button>
+      </div>
+      <div id="status" class="status"></div>
     </div>
 
-    <div class="btns">
-      <button id="go" class="primary" type="button">生成候选方</button>
-      <button id="clear" class="ghost" type="button">清空</button>
+    <div id="resultCard" class="card hidden">
+      <div id="meta" class="meta"></div>
+      <div class="sec-note">下面是模型的“分析草稿”：四诊 → 基础病机 → 复合病机 → 法度 → 方证 → 候选方。每一环都可能判断错，仅供学习参考，须由医生结合面诊核对；候选方不是处方。</div>
+      <div id="analysis"></div>
+      <div class="cands-head">候选方（按融合分排序；仅候选，不是处方）</div>
+      <div id="cands"></div>
     </div>
-    <div id="status" class="status"></div>
-  </div>
 
-  <div id="resultCard" class="card hidden">
-    <div id="meta" class="meta"></div>
-    <div class="sec-note">下面是模型的“分析草稿”：四诊 → 基础病机 → 复合病机 → 法度 → 方证 → 候选方。每一环都可能判断错，仅供学习参考，须由医生结合面诊核对；候选方不是处方。</div>
-    <div id="analysis"></div>
-    <div class="cands-head">候选方（按融合分排序；仅候选，不是处方）</div>
-    <div id="cands"></div>
-  </div>
-
-  <div class="card">
-    <div style="font-size:13.5px;font-weight:700;color:var(--brand2);margin-bottom:6px">怎么用（三步）</div>
-    <div style="font-size:13.5px;line-height:1.75;color:#344054">
-      1) 在问诊工具里打开病历，点“复制病历文字”（整份复制）；<br>
-      2) 打开本页，把整段病历原样粘贴到上面的框里，不用拆分；<br>
-      3) 点“生成候选方”，看前 5–8 首候选方与依据；最终由医生确认。
+    <div class="card">
+      <div style="font-size:13.5px;font-weight:700;color:var(--brand2);margin-bottom:6px">怎么用（三步）</div>
+      <div style="font-size:13.5px;line-height:1.75;color:#344054">
+        1) 在问诊工具里打开病历，点“复制病历文字”（整份复制）；<br>
+        2) 打开本页，把整段病历原样粘贴到上面的框里，不用拆分；<br>
+        3) 点“生成候选方”，看分析草稿与候选方；最终由医生确认。
+      </div>
+      <div class="mini" style="margin-top:8px">手机在任何地方（Wi-Fi / 流量）都能打开；电脑不需要开机。</div>
     </div>
-    <div class="mini" style="margin-top:8px">手机在任何地方（Wi-Fi / 流量）都能打开；电脑不需要开机。</div>
   </div>
 
-  <footer>
+  <!-- ================= 授权管理 ================= -->
+  <div id="viewAdmin" class="hidden">
+    <div class="card" id="adminLoginCard">
+      <div style="font-weight:700;color:var(--brand2);margin-bottom:4px">授权管理</div>
+      <label class="field" for="adminCode">管理员口令</label>
+      <input id="adminCode" type="password" autocomplete="off" placeholder="请输入管理员口令">
+      <div class="btns" style="margin-top:12px">
+        <button id="adminLoadBtn" class="primary" type="button" style="margin-top:0">验证并进入</button>
+      </div>
+      <div id="adminLoginStatus" class="status"></div>
+      <div class="mini">管理员口令只在本机保存（方便下次进来不用重填）。授权管理只自己用，口令和本页请勿转发给别人；退出管理员后，经方参考页恢复用授权码。</div>
+    </div>
+
+    <div id="adminMain" style="display:none">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-weight:700;color:var(--brand2)">新开一个授权码</div>
+          <button id="adminLogout" class="ghost" type="button" style="padding:6px 10px;font-size:13px">退出管理员</button>
+        </div>
+        <label class="field" for="label">备注（给谁用）</label>
+        <input id="label" type="text" maxlength="40" placeholder="例如：给张医生 / 家人">
+        <div class="row">
+          <div>
+            <label class="field" for="days">有效期</label>
+            <select id="days">
+              <option value="0">永久（手动停用前有效）</option>
+              <option value="7">7 天</option>
+              <option value="30" selected>30 天</option>
+              <option value="90">90 天</option>
+              <option value="365">1 年</option>
+            </select>
+          </div>
+          <div>
+            <label class="field" for="quota">使用次数上限</label>
+            <select id="quota">
+              <option value="0">不限次数</option>
+              <option value="50">50 次</option>
+              <option value="100">100 次</option>
+              <option value="200">200 次</option>
+              <option value="500">500 次</option>
+            </select>
+          </div>
+        </div>
+        <div class="btns">
+          <button id="createBtn" class="primary" type="button">生成授权码</button>
+        </div>
+        <div id="newcode" class="newcode">
+          <div class="mini" style="margin-top:0">新授权码已生成，复制发给对方：</div>
+          <div class="code" id="newcodeVal"></div>
+          <div class="ops" style="margin-top:8px"><button class="ghost" id="copyNew" type="button">复制授权码</button></div>
+        </div>
+        <div id="adminStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-weight:700;color:var(--brand2)">已开授权码</div>
+          <button class="ghost" id="refreshBtn" type="button" style="padding:6px 10px;font-size:13px">刷新</button>
+        </div>
+        <div id="list" style="margin-top:6px"></div>
+      </div>
+      <footer>授权码不对应真实身份；停用后对方立即无法使用。请勿在此记录患者隐私。</footer>
+    </div>
+  </div>
+
+  <footer id="toolFooter">
     本页与公开问诊页、病历库不互通，不读取也不写入问诊数据。候选方来自既往医案的相似病案检索 + 规则/方名模型融合，仅供个人学习与整理思路。
   </footer>
 </div>
@@ -128,67 +225,96 @@
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var API_BASE = 'https://cloud1-d2g9b9kpyea89837a-1500913126.ap-shanghai.app.tcloudbase.com/jfref';
-  var codeEl = $('code'), bodyEl = $('body'), topEl = $('top');
+  var KEY_CODE = 'jfref_code', KEY_ADMIN = 'jfref_admin';
+
+  function getSaved(k){
+    try { var v = localStorage.getItem(k); if (v) return v; } catch(e) {}
+    try {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)'));
+      if (m) return decodeURIComponent(m[1]);
+    } catch(e) {}
+    return '';
+  }
+  function setSaved(k, v){
+    try { localStorage.setItem(k, v); } catch(e) {}
+    try { document.cookie = k + '=' + encodeURIComponent(v) + '; Max-Age=63072000; Path=/; SameSite=Lax'; } catch(e) {}
+  }
+  function clearSaved(k){
+    try { localStorage.removeItem(k); } catch(e) {}
+    try { document.cookie = k + '=; Max-Age=0; Path=/; SameSite=Lax'; } catch(e) {}
+  }
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clearNode(n){ while (n.firstChild) n.removeChild(n.firstChild); }
+
+  // ---------- 读取 URL 里的免填参数：?k=授权码 或 #admin ----------
+  var initialHash = location.hash || '';
+  var initialSearch = location.search || '';
+  var km = (initialSearch + '&' + initialHash.replace('#', '&')).match(/(?:^|[?&])k=([^&]+)/);
+  if (km) {
+    var k0 = '';
+    try { k0 = decodeURIComponent(km[1]).trim().toUpperCase(); } catch(e) {}
+    if (/^JF[A-Z0-9]{6,}$/.test(k0)) setSaved(KEY_CODE, k0);
+    try { history.replaceState(null, '', location.pathname + (initialHash === '#admin' ? '#admin' : '')); } catch(e) {}
+  }
+  var wantAdmin = initialHash === '#admin' || /[?&]admin=1(?:&|$)/.test(initialSearch);
+
+  var code = getSaved(KEY_CODE) || '';
+  var adminCred = getSaved(KEY_ADMIN) || '';
+  var bodyEl = $('body'), topEl = $('top'), codeEl = $('code');
   var goBtn = $('go'), clearBtn = $('clear'), statusEl = $('status');
   var resultCard = $('resultCard'), metaEl = $('meta'), candsEl = $('cands'), analysisEl = $('analysis');
-  try { var sc = localStorage.getItem('jfref_code'); if (sc) codeEl.value = sc; } catch(e) {}
   var CH = { retr: '相似病案', rule: '规则', fnb: '方名NB', v30: '近邻30', soft: '组成相近' };
 
-  function setStatus(msg, isErr) {
-    statusEl.textContent = msg || '';
-    statusEl.className = 'status' + (isErr ? ' err' : '');
+  // ================= 工具页 =================
+  function setStatus(msg, isErr){ statusEl.textContent = msg || ''; statusEl.className = 'status' + (isErr ? ' err' : ''); }
+  function refreshToolAuthUI(){
+    var box = $('codeBox'), saved = $('codeSaved'), adm = $('adminMode');
+    if (adminCred) { box.classList.add('hidden'); saved.classList.add('hidden'); adm.classList.remove('hidden'); }
+    else if (code) {
+      box.classList.add('hidden'); adm.classList.add('hidden'); saved.classList.remove('hidden');
+      $('codeMask').textContent = '（' + code.slice(0, 2) + '••••' + code.slice(-2) + '）';
+      codeEl.value = code;
+    } else { box.classList.remove('hidden'); saved.classList.add('hidden'); adm.classList.add('hidden'); }
   }
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function clearNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
-  function addLine(parent, txt) { if (txt) parent.appendChild(el('div', 'an-line', txt)); }
-  function addNote(parent, txt) { if (txt) parent.appendChild(el('div', 'an-note', txt)); }
-  function chipWrap() { return el('span', 'v'); }
-  function factLabel(x) {
+  $('changeCode').addEventListener('click', function(){
+    clearSaved(KEY_CODE); code = ''; codeEl.value = ''; refreshToolAuthUI();
+    setStatus('请输入新的授权码'); codeEl.focus();
+  });
+
+  function addLine(parent, txt){ if (txt) parent.appendChild(el('div', 'an-line', txt)); }
+  function addNote(parent, txt){ if (txt) parent.appendChild(el('div', 'an-note', txt)); }
+  function factLabel(x){
     if (x.term === '（正常）' || x.term === '(正常)') return (x.raw || '') + '（正常）';
     return x.term + (x.raw && x.raw !== x.term ? '（' + x.raw + '）' : '');
   }
-  function addChips(parent, items, neg) {
-    (items || []).forEach(function(t){ parent.appendChild(el('span', 'factchip' + (neg ? ' neg' : ''), t)); });
-  }
-  function makeSec(title) {
-    var s = el('div', 'sec');
-    s.appendChild(el('div', 'sec-title', title));
-    return s;
-  }
+  function addChips(parent, items, neg){ (items || []).forEach(function(t){ parent.appendChild(el('span', 'factchip' + (neg ? ' neg' : ''), t)); }); }
+  function makeSec(title){ var s = el('div', 'sec'); s.appendChild(el('div', 'sec-title', title)); return s; }
 
-  function renderAnalysis(a) {
+  function renderAnalysis(a){
     clearNode(analysisEl);
     if (!a) { addNote(analysisEl, '本次未返回分析数据。'); return; }
-    // ① 四诊：抽取出的事实
+    // ① 四诊
     var s1 = makeSec('① 四诊（从病历文字抽取的事实）');
     var f = a.facts || {};
     if ((f.positive || []).length) {
-      var p = el('div', 'kv');
-      p.appendChild(el('span', 'k', '阳性所见：'));
-      var w = chipWrap();
+      var p = el('div', 'kv'); p.appendChild(el('span', 'k', '阳性所见：'));
+      var w = el('span', 'v');
       (f.positive || []).forEach(function(x){ w.appendChild(el('span', 'factchip', factLabel(x))); });
       p.appendChild(w); s1.appendChild(p);
-    } else {
-      addNote(s1, '未匹配到标准四诊词（仍可看下方模型预测的病机）。');
-    }
+    } else addNote(s1, '未匹配到标准四诊词（仍可看下方模型预测的病机）。');
     if ((f.negative || []).length) {
-      var pn = el('div', 'kv');
-      pn.appendChild(el('span', 'k', '阴性 / 排除：'));
-      var wn = chipWrap();
-      addChips(wn, (f.negative || []).map(factLabel), true);
+      var pn = el('div', 'kv'); pn.appendChild(el('span', 'k', '阴性 / 排除：'));
+      var wn = el('span', 'v'); addChips(wn, (f.negative || []).map(factLabel), true);
       pn.appendChild(wn); s1.appendChild(pn);
     }
     if (a.basic && (a.basic.untagged || []).length) addNote(s1, '未归类的词：' + a.basic.untagged.join('、'));
     addNote(s1, '依据：病历文字的词典最长匹配；“未匹配到”不等于没有，请医生核对。');
     analysisEl.appendChild(s1);
-
     // ② 基础病机
     var s2 = makeSec('② 基础病机（候选）');
-    var b = a.basic || {};
-    var fromText = b.fromText || [];
+    var b = a.basic || {}, fromText = b.fromText || [];
     fromText.forEach(function(it){
-      var box = el('div', 'an-item');
-      var line = el('div');
+      var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', it.tag));
       line.appendChild(el('span', 'st', it.status === 'candidate' ? '直接证据' : '规则回推·可能'));
       box.appendChild(line);
@@ -198,25 +324,20 @@
       s2.appendChild(box);
     });
     if ((b.byModel || []).length) {
-      var pm = el('div', 'kv');
-      pm.appendChild(el('span', 'k', '模型补充预测：'));
-      var wm = chipWrap();
-      addChips(wm, b.byModel, false);
+      var pm = el('div', 'kv'); pm.appendChild(el('span', 'k', '模型补充预测：'));
+      var wm = el('span', 'v'); addChips(wm, b.byModel, false);
       pm.appendChild(wm); s2.appendChild(pm);
       addNote(s2, '模型补充预测只给倾向，未在本次文字中逐项匹配到直接依据。');
     }
     if (!fromText.length && !(b.byModel || []).length) addNote(s2, '证据不足，未推断出基础病机候选。');
     analysisEl.appendChild(s2);
-
-    // ③ 复合病机：约分 + 六经 + 四证
+    // ③ 复合病机
     var s3 = makeSec('③ 复合病机（约分 / 六经 / 四证）');
-    var cp = a.composite || {};
-    var yf = cp.yuefen || {};
+    var cp = a.composite || {}, yf = cp.yuefen || {};
     s3.appendChild(el('div', 'an-sub', '约分（复合病机）候选'));
     if (yf.abstain) addNote(s3, '⚠ ' + (yf.abstainReason || '没有约分满足全部槽位证据；以下仅为参考排序'));
     (yf.candidates || []).forEach(function(k, idx){
-      var box = el('div', 'an-item');
-      var line = el('div');
+      var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', (idx + 1) + '. ' + k.name));
       line.appendChild(el('span', 'st', k.contained ? '槽位全覆盖' : '仅参考排序'));
       box.appendChild(line);
@@ -225,7 +346,6 @@
     });
     if (!(yf.candidates || []).length) addNote(s3, '无约分候选。');
     addNote(s3, '约分是按基础病机组合出的候选，不是定论。');
-
     s3.appendChild(el('div', 'an-sub', '六经'));
     var lj = cp.liujing || {};
     addLine(s3, '模型建议：' + (lj.suggested || '未定') + '（' + (lj.type || '未定') + '）');
@@ -235,10 +355,8 @@
       addLine(s3, '信号：' + lj.evidence.map(function(e){ return e.channel + '（' + (lvl[e.level] || e.level) + '：' + (e.tags || []).join('、') + '）'; }).join('；'));
     }
     addNote(s3, lj.note || '');
-
     s3.appendChild(el('div', 'an-sub', '四证 / 合证'));
-    var sz = cp.sizheng || {}, fen = sz.fen || {};
-    var presentParts = [];
+    var sz = cp.sizheng || {}, fen = sz.fen || {}, presentParts = [];
     Object.keys(fen).forEach(function(k){
       var v = fen[k];
       if (v.state === 'present') presentParts.push(k + '（' + (v.direction && v.direction.length ? v.direction.join('/') : '—') + '；' + ((v.support || []).join('、') || '—') + '）');
@@ -247,12 +365,10 @@
     addLine(s3, '合证候选：' + ((sz.he || []).join('、') || '未定'));
     addNote(s3, sz.note || '');
     analysisEl.appendChild(s3);
-
     // ④ 法度
     var s4 = makeSec('④ 法度（候选）');
     (a.fadu || []).forEach(function(x, idx){
-      var box = el('div', 'an-item');
-      var line = el('div');
+      var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', (idx + 1) + '. ' + x.name));
       line.appendChild(el('span', 'st', '分 ' + Number(x.score).toFixed(1)));
       box.appendChild(line);
@@ -267,12 +383,10 @@
     });
     if (!(a.fadu || []).length) addNote(s4, '病机证据不足，未推出法度候选。');
     analysisEl.appendChild(s4);
-
-    // ⑤ 方证（对应候选方）
+    // ⑤ 方证
     var s5 = makeSec('⑤ 方证（对应候选方）');
     (a.fangzheng || []).forEach(function(x){
-      var box = el('div', 'an-item');
-      var line = el('div');
+      var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', '【' + x.name + '】'));
       if (x.zhen) line.appendChild(el('span', 'st', x.zhen));
       box.appendChild(line);
@@ -289,16 +403,16 @@
     analysisEl.appendChild(s5);
   }
 
-  function render(data) {
+  function renderResult(data){
     renderAnalysis(data.analysis);
     metaEl.textContent = '';
     if (data.meta) {
-      if (data.meta.predTags && data.meta.predTags.length) {
+      if ((data.meta.predTags || []).length) {
         var p1 = el('div'); p1.appendChild(el('b', '', '预测标签：'));
         p1.appendChild(document.createTextNode(data.meta.predTags.slice(0, 16).join('、')));
         metaEl.appendChild(p1);
       }
-      if (data.meta.predFadu && data.meta.predFadu.length) {
+      if ((data.meta.predFadu || []).length) {
         var p2 = el('div'); p2.appendChild(el('b', '', '候选法度：'));
         p2.appendChild(document.createTextNode(data.meta.predFadu.slice(0, 5).join('、')));
         metaEl.appendChild(p2);
@@ -333,35 +447,178 @@
     });
   }
 
-  function submit() {
-    var code = codeEl.value.trim().toUpperCase();
+  function submit(){
+    var typed = codeEl.value.trim().toUpperCase();
+    if (!adminCred) {
+      if (!typed) { setStatus('请先输入授权码（由开通人发给您）', true); codeEl.focus(); return; }
+      code = typed; setSaved(KEY_CODE, code); refreshToolAuthUI();
+    }
     var body = bodyEl.value.trim();
     var top = parseInt(topEl.value, 10) || 8;
-    if (!code) { setStatus('请先输入授权码（由开通人发给您）', true); codeEl.focus(); return; }
     if (!body) { setStatus('请先把复制的整份病历粘贴到框里', true); bodyEl.focus(); return; }
-    try { localStorage.setItem('jfref_code', code); } catch(e) {}
     goBtn.disabled = true; setStatus('正在推演候选方…');
+    var headers = { 'Content-Type': 'application/json' };
+    if (adminCred) headers['X-Admin-Code'] = adminCred;
     fetch(API_BASE + '/api/recommend', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, body: body, top: top })
-    }).then(function(r){ return r.json().then(function(j){ return {status: r.status, body: j}; }); })
+      method: 'POST', headers: headers,
+      body: JSON.stringify({ code: adminCred ? '' : code, body: body, top: top })
+    }).then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); })
       .then(function(res){
         if (!res.body || !res.body.ok) {
-          setStatus((res.body && res.body.error) || ('请求失败（' + res.status + '）'), true);
-          return;
+          var msg = (res.body && res.body.error) || ('请求失败（' + res.status + '）');
+          if (res.status === 401 || res.status === 403) {
+            if (adminCred) { clearSaved(KEY_ADMIN); adminCred = ''; resetAdminUI(); }
+            else if (code) { clearSaved(KEY_CODE); code = ''; }
+            refreshToolAuthUI();
+            msg += (adminCred || code) ? '' : '（已清除本机记住的凭据，请重新填写）';
+          }
+          setStatus(msg, true); return;
         }
-        render(res.body); resultCard.classList.remove('hidden');
+        renderResult(res.body); resultCard.classList.remove('hidden');
         setStatus('已生成 ' + (res.body.candidates || []).length + ' 首候选方（用时 ' + res.body.elapsed + ' 秒）；仅供学习参考，须医生确认。');
-        resultCard.scrollIntoView({behavior: 'smooth', block: 'start'});
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }).catch(function(e){ setStatus('网络连接失败，请检查手机网络后重试。', true); })
       .finally(function(){ goBtn.disabled = false; });
   }
-
   goBtn.addEventListener('click', submit);
   clearBtn.addEventListener('click', function(){
-    bodyEl.value = ''; candsEl.textContent = ''; metaEl.textContent = '';
+    bodyEl.value = ''; candsEl.textContent = ''; metaEl.textContent = ''; clearNode(analysisEl);
     resultCard.classList.add('hidden'); setStatus('');
   });
+
+  // ================= 授权管理页 =================
+  var adminEl = $('adminCode'), adminLoginCard = $('adminLoginCard'), adminMain = $('adminMain');
+  var adminLoginStatusEl = $('adminLoginStatus'), adminStatusEl = $('adminStatus'), listEl = $('list');
+  function setAdminLoginStatus(msg, err){ adminLoginStatusEl.textContent = msg || ''; adminLoginStatusEl.className = 'status' + (err ? ' err' : ''); }
+  function setAdminStatus(msg, err){ adminStatusEl.textContent = msg || ''; adminStatusEl.className = 'status' + (err ? ' err' : ''); }
+  function apiAdmin(action, body){
+    return fetch(API_BASE + '/api/admin/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Code': adminCred }, body: JSON.stringify(body || {})
+    }).then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); });
+  }
+  function fmtTime(ms){ if (!ms) return '—'; var d = new Date(ms); function p(n){ return n < 10 ? '0' + n : n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function copyText(t){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function(){ setAdminStatus('已复制授权码 ' + t); }, function(){ setAdminStatus('复制失败，请长按授权码手动复制', true); });
+    } else setAdminStatus('请长按授权码手动复制');
+  }
+  function itemState(c){
+    if (!c.active) return { cls: 'chip2 off', text: '已停用' };
+    if (c.expiresAt && Date.now() > c.expiresAt) return { cls: 'chip2 off', text: '已过期' };
+    if (c.quota && c.used >= c.quota) return { cls: 'chip2 off', text: '次数用完' };
+    return { cls: 'chip2', text: '有效' };
+  }
+  function renderAdminList(list){
+    clearNode(listEl);
+    if (!list.length) { listEl.appendChild(el('div', 'empty', '还没有授权码，先在上方新开一个。')); return; }
+    list.forEach(function(c){
+      var it = el('div', 'item'); var top = el('div', 'top');
+      top.appendChild(el('span', 'code', c.code));
+      var st = itemState(c); top.appendChild(el('span', st.cls, st.text));
+      if (c.label) top.appendChild(el('span', 'meta', c.label));
+      it.appendChild(top);
+      it.appendChild(el('div', 'meta', '已用 ' + (c.used || 0) + (c.quota ? (' / ' + c.quota) : '') + ' 次 · 有效期至：' + (c.expiresAt ? fmtTime(c.expiresAt) : '永久（手动停用前）')));
+      if (c.lastUsedAt) it.appendChild(el('div', 'meta', '最近使用：' + fmtTime(c.lastUsedAt)));
+      var ops = el('div', 'item-ops'); ops.style.marginTop = '7px'; ops.style.display = 'flex'; ops.style.gap = '8px';
+      var bc = el('button', 'ghost', '复制授权码'); bc.type = 'button'; bc.style.padding = '6px 10px'; bc.style.fontSize = '13px';
+      bc.addEventListener('click', function(){ copyText(c.code); });
+      ops.appendChild(bc);
+      var bt = el('button', 'ghost', c.active ? '停用' : '重新启用'); bt.type = 'button'; bt.style.padding = '6px 10px'; bt.style.fontSize = '13px';
+      bt.addEventListener('click', function(){
+        bt.disabled = true;
+        apiAdmin('set', { code: c.code, active: !c.active }).then(function(res){
+          if (res.body && res.body.ok) { setAdminStatus(c.active ? '已停用 ' + c.code : '已重新启用 ' + c.code); loadAdminList(); }
+          else { setAdminStatus((res.body && res.body.error) || '操作失败', true); bt.disabled = false; }
+        }).catch(function(){ setAdminStatus('网络错误', true); bt.disabled = false; });
+      });
+      ops.appendChild(bt);
+      it.appendChild(ops);
+      listEl.appendChild(it);
+    });
+  }
+  function loadAdminList(){
+    return apiAdmin('list', {}).then(function(res){
+      if (res.body && res.body.ok) { renderAdminList(res.body.codes || []); setAdminStatus(''); return true; }
+      setAdminStatus((res.body && res.body.error) || '管理员口令不正确', true); return false;
+    }).catch(function(){ setAdminStatus('网络错误，请稍后再试', true); return false; });
+  }
+  function enterAdminView(){
+    adminLoginCard.style.display = 'none'; adminMain.style.display = 'block';
+    adminEl.value = '';
+    loadAdminList();
+  }
+  function resetAdminUI(){
+    adminMain.style.display = 'none'; adminLoginCard.style.display = 'block';
+    var l = $('list'); if (l) clearNode(l);
+    setAdminStatus(''); setAdminLoginStatus('');
+  }
+  function verifyAdminCred(showList){
+    return apiAdmin('list', {}).then(function(res){
+      if (res.body && res.body.ok) {
+        renderAdminList(res.body.codes || []);
+        adminLoginCard.style.display = 'none'; adminMain.style.display = 'block';
+        return true;
+      }
+      clearSaved(KEY_ADMIN); adminCred = ''; refreshToolAuthUI(); resetAdminUI();
+      return false;
+    }).catch(function(){ return false; });
+  }
+  $('adminLoadBtn').addEventListener('click', function(){
+    var entered = adminEl.value.trim();
+    if (!entered) { setAdminLoginStatus('请输入管理员口令', true); return; }
+    adminCred = entered; setAdminLoginStatus('验证中…');
+    apiAdmin('list', {}).then(function(res){
+      if (res.body && res.body.ok) {
+        setSaved(KEY_ADMIN, adminCred); refreshToolAuthUI(); resetAdminUI(); enterAdminView();
+      } else { adminCred = ''; setAdminLoginStatus((res.body && res.body.error) || '管理员口令不正确', true); }
+    }).catch(function(){ adminCred = ''; setAdminLoginStatus('网络错误，请稍后再试', true); });
+  });
+  $('refreshBtn').addEventListener('click', function(){ loadAdminList(); });
+  $('createBtn').addEventListener('click', function(){
+    var label = $('label').value.trim(), days = parseInt($('days').value, 10) || 0, quota = parseInt($('quota').value, 10) || 0;
+    $('createBtn').disabled = true;
+    apiAdmin('create', { label: label, days: days, quota: quota }).then(function(res){
+      $('createBtn').disabled = false;
+      if (res.body && res.body.ok) {
+        $('newcodeVal').textContent = res.body.code; $('newcode').style.display = 'block';
+        $('label').value = ''; setAdminStatus('已生成授权码 ' + res.body.code); loadAdminList();
+      } else setAdminStatus((res.body && res.body.error) || '生成失败', true);
+    }).catch(function(){ $('createBtn').disabled = false; setAdminStatus('网络错误，请稍后再试', true); });
+  });
+  $('copyNew').addEventListener('click', function(){ var t = $('newcodeVal').textContent; if (t) copyText(t); });
+  function logoutAdmin(){
+    clearSaved(KEY_ADMIN); adminCred = ''; refreshToolAuthUI(); resetAdminUI(); setAdminLoginStatus('已退出管理员');
+  }
+  $('adminLogout').addEventListener('click', logoutAdmin);
+  $('exitAdminFromTool').addEventListener('click', function(){ logoutAdmin(); setStatus('已退出管理员模式，可使用授权码生成候选方。'); });
+
+  // ================= 视图切换 =================
+  var viewTool = $('viewTool'), viewAdmin = $('viewAdmin'), tabTool = $('tabTool'), tabAdmin = $('tabAdmin'), toolFooter = $('toolFooter');
+  function showView(v){
+    var isAdmin = v === 'admin';
+    viewAdmin.classList.toggle('hidden', !isAdmin);
+    viewTool.classList.toggle('hidden', isAdmin);
+    toolFooter.classList.toggle('hidden', isAdmin);
+    tabAdmin.classList.toggle('active', isAdmin);
+    tabTool.classList.toggle('active', !isAdmin);
+    try { history.replaceState(null, '', location.pathname + (isAdmin ? '#admin' : '')); } catch(e) {}
+    if (isAdmin) {
+      if (adminCred) { if (adminMain.style.display === 'none') { verifyAdminCred(true); } }
+      else { adminLoginCard.style.display = 'block'; adminMain.style.display = 'none'; }
+    }
+  }
+  tabTool.addEventListener('click', function(){ showView('tool'); });
+  tabAdmin.addEventListener('click', function(){ showView('admin'); });
+
+  // ================= 初始化 =================
+  refreshToolAuthUI();
+  showView(wantAdmin ? 'admin' : 'tool');
+  if (adminCred) {
+    verifyAdminCred(wantAdmin).then(function(ok){
+      if (ok) { if ($('adminLoginStatus').textContent === '已退出管理员') setAdminLoginStatus(''); }
+    });
+  }
+  if (!code && !adminCred) codeEl.value = '';
 })();
 </script>
 </body>
