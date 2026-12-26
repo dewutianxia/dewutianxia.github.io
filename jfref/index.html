@@ -170,6 +170,26 @@
     background:transparent;border:1px solid var(--line);border-radius:9px;color:#7a817a;font:inherit;font-size:11.5px;
     padding:5px 10px;letter-spacing:.02em;cursor:pointer;
   }
+  .teacher-intro h2, .teach-title2{
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-weight:700;color:var(--ink);letter-spacing:.04em;
+  }
+  .teacher-intro h2{font-size:23px;margin:5px 0 7px}
+  .teach-title2{font-size:17px;margin:5px 0 8px}
+  .casebox{
+    white-space:pre-wrap;font-size:13.5px;line-height:1.85;color:#3f4943;background:#fbf8f1;
+    border:1px solid var(--line-soft);border-radius:14px;padding:13px 14px;margin:11px 0;max-height:360px;overflow:auto;
+  }
+  .refrow{display:flex;gap:8px;margin:8px 0;line-height:1.75;font-size:13px}
+  .reflabel{flex:0 0 84px;color:var(--muted);font-weight:600;font-size:11.5px;letter-spacing:.03em;padding-top:1px}
+  .refval{flex:1;color:#3f4943;word-break:break-word}
+  #viewTeacher{max-width:680px;margin:0 auto}
+  .tc-actions{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .tc-actions .go{margin-top:0;letter-spacing:.1em;font-size:15px;padding:13px 14px}
+  .tc-actions .textbtn{margin-left:auto}
+  .comparebox{font-size:13px;line-height:1.75;color:#3f4943}
+  .cmprow{border-left:2px solid #e8e0d1;padding:4px 0 4px 11px;margin:10px 0}
+  .cmplabel{font-weight:700;color:var(--jade2);font-size:13px;letter-spacing:.02em}
+  .cmpgood{color:var(--jade)} .cmpmiss{color:var(--danger)}
   @media (max-width:420px){
     .wrap{padding-left:14px;padding-right:14px}
     h1{font-size:28px}
@@ -220,7 +240,7 @@
 
     <div id="resultCard" class="card hidden">
       <div id="meta" class="meta"></div>
-      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 复合病机 → 法度 → 方证 → 候选方。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
+      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 约分 → 复合病机（六经）→ 四证 → 法度 → 方证 → 候选方。约分、复合病机、四证是三个独立环节。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
       <div id="analysis"></div>
       <div class="cands-head">候选方</div>
       <div id="cands"></div>
@@ -229,7 +249,66 @@
     <footer id="toolFooter">
       本页与公开问诊页、病历库不互通，不读取也不写入问诊数据。候选方来自既往医案的相似病案检索与规则/方名模型融合，仅供个人学习整理思路。
     </footer>
-    <div class="footbar"><button id="tabAdmin" class="subtle-link" type="button">授权管理</button></div>
+    <div class="footbar"><button id="tabTeacher" class="subtle-link" type="button">教师医案</button><span style="color:#c9c0ae"> · </span><button id="tabAdmin" class="subtle-link" type="button">授权管理</button></div>
+  </div>
+
+  <!-- ================= 教师医案 ================= -->
+  <div id="viewTeacher" class="hidden">
+    <div class="adminback"><button id="teacherBack" class="subtle-link" type="button">← 返回经方参考</button></div>
+    <div class="card teacher-intro">
+      <div class="eyebrow">TEACHING CASES</div>
+      <h2>教师医案</h2>
+      <div class="hint">先看病例 → 让模型盲做 → 对答案 → 看老师解析 → 复盘。模型只作草稿；参考答案为许师原答或示范册所载，解析为学习笔记。</div>
+      <label class="field" for="tcSelect">选择医案</label>
+      <select id="tcSelect" aria-label="选择医案"><option value="">正在载入…</option></select>
+      <div id="tcStatus" class="status"></div>
+    </div>
+
+    <div id="tcCaseCard" class="card hidden">
+      <div class="eyebrow">CASE</div>
+      <div id="tcTitle" class="teach-title2"></div>
+      <div id="tcMeta" class="hint"></div>
+      <div id="tcCaseText" class="casebox"></div>
+      <div class="tc-actions">
+        <button id="tcRunBtn" class="go" type="button">先让模型做一遍</button>
+        <button id="tcResetBtn" class="textbtn" type="button">重新开始</button>
+      </div>
+      <div id="tcRunStatus" class="status"></div>
+    </div>
+
+    <div id="tcModelCard" class="card hidden">
+      <div class="eyebrow">BLIND RUN</div>
+      <div class="teach-title2">模型盲做结果</div>
+      <div class="hint">以下是在未看参考答案之前，模型自己的分析草稿。</div>
+      <div id="tcModelMeta" class="hint"></div>
+      <div id="tcModelCands"></div>
+      <div id="tcModelAnalysis"></div>
+    </div>
+
+    <div id="tcAnswerWrap" class="hidden">
+      <div class="tc-actions" style="margin-top:4px">
+        <button id="tcRevealBtn" class="go" type="button" disabled>对答案 · 看教师解析</button>
+      </div>
+      <div id="tcAnswerCard" class="card hidden">
+        <div class="eyebrow">REFERENCE</div>
+        <div class="teach-title2">参考答案</div>
+        <div id="tcRef"></div>
+        <div class="sec">
+          <div class="sec-title">教师解析步骤</div>
+          <div id="tcSteps"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-title">容易错的点 · 复盘</div>
+          <div id="tcReview"></div>
+        </div>
+        <div id="tcRefNote" class="hint"></div>
+      </div>
+      <div id="tcCompareCard" class="card hidden">
+        <div class="eyebrow">COMPARE</div>
+        <div class="teach-title2">模型 vs 参考</div>
+        <div id="tcCompare" class="comparebox"></div>
+      </div>
+    </div>
   </div>
 
   <!-- ================= 授权管理 ================= -->
@@ -314,9 +393,10 @@
     var k0 = '';
     try { k0 = decodeURIComponent(km[1]).trim().toUpperCase(); } catch(e) {}
     if (/^JF[A-Z0-9]{6,}$/.test(k0)) setSaved(KEY_CODE, k0);
-    try { history.replaceState(null, '', location.pathname + (initialHash === '#admin' ? '#admin' : '')); } catch(e) {}
+    try { history.replaceState(null, '', location.pathname + (initialHash === '#admin' ? '#admin' : (initialHash === '#teacher' ? '#teacher' : ''))); } catch(e) {}
   }
   var wantAdmin = initialHash === '#admin' || /[?&]admin=1(?:&|$)/.test(initialSearch);
+  var wantTeacher = initialHash === '#teacher' || /[?&]teacher=1(?:&|$)/.test(initialSearch);
 
   var code = getSaved(KEY_CODE) || '';
   var adminCred = getSaved(KEY_ADMIN) || '';
@@ -358,9 +438,10 @@
   function addChips(parent, items, neg){ (items || []).forEach(function(t){ parent.appendChild(el('span', 'factchip' + (neg ? ' neg' : ''), t)); }); }
   function makeSec(title){ var s = el('div', 'sec'); s.appendChild(el('div', 'sec-title', title)); return s; }
 
-  function renderAnalysis(a){
-    clearNode(analysisEl);
-    if (!a) { addNote(analysisEl, '本次未返回分析数据。'); return; }
+  function renderAnalysis(a, target) {
+    var out = target || analysisEl;
+    clearNode(out);
+    if (!a) { addNote(out, '本次未返回分析数据。'); return; }
     // ① 四诊
     var s1 = makeSec('① 四诊（从病历文字抽取的事实）');
     var f = a.facts || {};
@@ -377,7 +458,8 @@
     }
     if (a.basic && (a.basic.untagged || []).length) addNote(s1, '未归类的词：' + a.basic.untagged.join('、'));
     addNote(s1, '依据：病历文字的词典最长匹配；“未匹配到”不等于没有，请医生核对。');
-    analysisEl.appendChild(s1);
+    out.appendChild(s1);
+
     // ② 基础病机
     var s2 = makeSec('② 基础病机（候选）');
     var b = a.basic || {}, fromText = b.fromText || [];
@@ -398,11 +480,11 @@
       addNote(s2, '模型补充预测只给倾向，未在本次文字中逐项匹配到直接依据。');
     }
     if (!fromText.length && !(b.byModel || []).length) addNote(s2, '证据不足，未推断出基础病机候选。');
-    analysisEl.appendChild(s2);
-    // ③ 复合病机
-    var s3 = makeSec('③ 复合病机（约分 / 六经 / 四证）');
-    var cp = a.composite || {}, yf = cp.yuefen || {};
-    s3.appendChild(el('div', 'an-sub', '约分（复合病机）候选'));
+    out.appendChild(s2);
+
+    // ③ 约分（独立环节）
+    var s3 = makeSec('③ 约分');
+    var yf = a.yuefen || {};
     if (yf.abstain) addNote(s3, '⚠ ' + (yf.abstainReason || '没有约分满足全部槽位证据；以下仅为参考排序'));
     (yf.candidates || []).forEach(function(k, idx){
       var box = el('div', 'an-item'); var line = el('div');
@@ -413,28 +495,35 @@
       s3.appendChild(box);
     });
     if (!(yf.candidates || []).length) addNote(s3, '无约分候选。');
-    addNote(s3, '约分是按基础病机组合出的候选，不是定论。');
-    s3.appendChild(el('div', 'an-sub', '六经'));
-    var lj = cp.liujing || {};
-    addLine(s3, '模型建议：' + (lj.suggested || '未定') + '（' + (lj.type || '未定') + '）');
-    if ((lj.special || []).length) addLine(s3, '需鉴别的特殊候选：' + lj.special.join('、'));
+    addNote(s3, '约分是按基础病机组合出的候选，不是复合病机，也不是四证；仅为候选。');
+    out.appendChild(s3);
+
+    // ④ 复合病机（六经）
+    var s4 = makeSec('④ 复合病机（六经）');
+    var lj = a.liujing || {};
+    addLine(s4, '模型建议：' + (lj.suggested || '未定') + '（' + (lj.type || '未定') + '）');
+    if ((lj.special || []).length) addLine(s4, '需鉴别的特殊候选：' + lj.special.join('、'));
     if ((lj.evidence || []).length) {
       var lvl = { high: '高', medium: '中', low: '低' };
-      addLine(s3, '信号：' + lj.evidence.map(function(e){ return e.channel + '（' + (lvl[e.level] || e.level) + '：' + (e.tags || []).join('、') + '）'; }).join('；'));
+      addLine(s4, '信号：' + lj.evidence.map(function(e){ return e.channel + '（' + (lvl[e.level] || e.level) + '：' + (e.tags || []).join('、') + '）'; }).join('；'));
     }
-    addNote(s3, lj.note || '');
-    s3.appendChild(el('div', 'an-sub', '四证 / 合证'));
-    var sz = cp.sizheng || {}, fen = sz.fen || {}, presentParts = [];
+    addNote(s4, lj.note || '');
+    out.appendChild(s4);
+
+    // ⑤ 四证（水火气血）
+    var s5 = makeSec('⑤ 四证（水火气血）');
+    var sz = a.sizheng || {}, fen = sz.fen || {}, presentParts = [];
     Object.keys(fen).forEach(function(k){
       var v = fen[k];
       if (v.state === 'present') presentParts.push(k + '（' + (v.direction && v.direction.length ? v.direction.join('/') : '—') + '；' + ((v.support || []).join('、') || '—') + '）');
     });
-    addLine(s3, '四证：' + (presentParts.length ? presentParts.join('；') : '未明确'));
-    addLine(s3, '合证候选：' + ((sz.he || []).join('、') || '未定'));
-    addNote(s3, sz.note || '');
-    analysisEl.appendChild(s3);
-    // ④ 法度
-    var s4 = makeSec('④ 法度（候选）');
+    addLine(s5, '四证：' + (presentParts.length ? presentParts.join('；') : '未明确'));
+    addLine(s5, '合证候选：' + ((sz.he || []).join('、') || '未定'));
+    addNote(s5, sz.note || '');
+    out.appendChild(s5);
+
+    // ⑥ 法度（候选）
+    var s6 = makeSec('⑥ 法度（候选）');
     (a.fadu || []).forEach(function(x, idx){
       var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', (idx + 1) + '. ' + x.name));
@@ -447,12 +536,13 @@
       if ((x.formulaZhen || []).length) bits.push('对应方阵：' + x.formulaZhen.join('、'));
       if (bits.length) addLine(box, bits.join('；'));
       if (x.applicable) addNote(box, '适用：' + x.applicable);
-      s4.appendChild(box);
+      s6.appendChild(box);
     });
-    if (!(a.fadu || []).length) addNote(s4, '病机证据不足，未推出法度候选。');
-    analysisEl.appendChild(s4);
-    // ⑤ 方证
-    var s5 = makeSec('⑤ 方证（对应候选方）');
+    if (!(a.fadu || []).length) addNote(s6, '病机证据不足，未推出法度候选。');
+    out.appendChild(s6);
+
+    // ⑦ 方证（对应候选方）
+    var s7 = makeSec('⑦ 方证（对应候选方）');
     (a.fangzheng || []).forEach(function(x){
       var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', '【' + x.name + '】'));
@@ -465,10 +555,10 @@
         if (x.yaozhengChain) addLine(box, '药证链：' + x.yaozhengChain);
         if (x.contra) addLine(box, '禁忌：' + x.contra);
       }
-      s5.appendChild(box);
+      s7.appendChild(box);
     });
-    if (!(a.fangzheng || []).length) addNote(s5, '无方证资料。');
-    analysisEl.appendChild(s5);
+    if (!(a.fangzheng || []).length) addNote(s7, '无方证资料。');
+    out.appendChild(s7);
   }
 
   function renderResult(data){
@@ -681,27 +771,197 @@
   $('adminLogout').addEventListener('click', logoutAdmin);
   $('exitAdminFromTool').addEventListener('click', function(){ logoutAdmin(); setStatus('已退出管理员模式，可使用授权码生成候选方。'); });
 
+  // ================= 教师医案 =================
+  var tcCases = [], tcCurrent = null, tcModel = null, tcAnswer = null;
+  function tcPost(path, extra){
+    var h = { 'Content-Type': 'application/json', 'X-Device-Id': deviceId };
+    if (adminCred) h['X-Admin-Code'] = adminCred;
+    var o = Object.assign({}, extra || {});
+    if (!adminCred) o.code = code;
+    return fetch(API_BASE + path, { method: 'POST', headers: h, body: JSON.stringify(o) })
+      .then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); });
+  }
+  function tcSetStatus(msg, err){ var s = $('tcStatus'); s.textContent = msg || ''; s.className = 'status' + (err ? ' err' : ''); }
+  function tcSetRunStatus(msg, err){ var s = $('tcRunStatus'); s.textContent = msg || ''; s.className = 'status' + (err ? ' err' : ''); }
+  function tcReset(){
+    tcModel = null; tcAnswer = null;
+    $('tcModelCard').classList.add('hidden'); $('tcAnswerWrap').classList.add('hidden');
+    $('tcAnswerCard').classList.add('hidden'); $('tcCompareCard').classList.add('hidden');
+    $('tcRevealBtn').disabled = true; $('tcRunBtn').disabled = false; tcSetRunStatus('');
+    ['tcModelCands','tcModelAnalysis','tcRef','tcSteps','tcReview','tcCompare'].forEach(function(id){ clearNode($(id)); });
+    $('tcModelMeta').textContent = ''; $('tcRefNote').textContent = '';
+  }
+  function tcLoadCases(){
+    if (!code && !adminCred) { tcSetStatus('请先返回经方参考页填写授权码（或先以管理员口令进入），教师医案只对授权的人开放。', true); $('tcCaseCard').classList.add('hidden'); return; }
+    tcSetStatus('正在载入教师医案…');
+    tcPost('/api/teacher/list', {}).then(function(res){
+      if (!res.body || !res.body.ok) { tcSetStatus((res.body && res.body.error) || '载入教师医案失败', true); return; }
+      tcCases = res.body.cases || [];
+      var sel = $('tcSelect'); clearNode(sel);
+      if (!tcCases.length) { tcSetStatus('暂无教师医案'); return; }
+      tcCases.forEach(function(c){ var o = document.createElement('option'); o.value = c.id; o.textContent = c.title + '（' + c.demographics + '）'; sel.appendChild(o); });
+      sel.value = tcCases[0].id; tcSetStatus(''); tcLoadCase(tcCases[0].id);
+    }).catch(function(){ tcSetStatus('网络错误，请稍后再试', true); });
+  }
+  function tcLoadCase(id){
+    tcCurrent = null; tcReset();
+    tcPost('/api/teacher/case', { id: id }).then(function(res){
+      if (!res.body || !res.body.ok) { tcSetStatus((res.body && res.body.error) || '载入医案失败', true); return; }
+      tcCurrent = res.body;
+      $('tcTitle').textContent = tcCurrent.title;
+      $('tcMeta').textContent = tcCurrent.demographics + ' · ' + tcCurrent.source;
+      $('tcCaseText').textContent = tcCurrent.caseText;
+      $('tcCaseCard').classList.remove('hidden');
+    }).catch(function(){ tcSetStatus('网络错误，请稍后再试', true); });
+  }
+  function tcRefRow(label, value){
+    var r = el('div', 'refrow'); r.appendChild(el('div', 'reflabel', label)); r.appendChild(el('div', 'refval', value || '（未标注）')); $('tcRef').appendChild(r); return r;
+  }
+  function normTagList(tags){
+    var out = [];
+    (tags || []).forEach(function(t){ t = String(t || '').replace(/轻证/g, '').trim(); if (t && out.indexOf(t) < 0) out.push(t); });
+    return out;
+  }
+  function normFormulaName(s){
+    return String(s || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '')
+      .replace(/^(半量|全量|千金|肘后|小品|外台|圣惠|圣济|深师|近效|葛氏|古今录验|崔氏|张文仲|集验|删繁|广济|必效)+/, '')
+      .replace(/(改汤|改散)$/, '');
+  }
+  function tcCmpRow(label, modelText, refText){
+    var box = el('div', 'cmprow'); box.appendChild(el('div', 'cmplabel', label));
+    box.appendChild(el('div', 'an-line', '模型：' + (modelText || '—')));
+    box.appendChild(el('div', 'an-line', '参考：' + (refText || '（未标注）')));
+    $('tcCompare').appendChild(box); return box;
+  }
+  function tcRenderCompare(model, ans){
+    clearNode($('tcCompare'));
+    var a = model.analysis || {}, r = ans.reference || {};
+    // 基础病机
+    var fromText = ((a.basic || {}).fromText) || [];
+    var mTags = normTagList(fromText.map(function(x){ return x.tag; }).concat((a.basic || {}).byModel || []));
+    var gTags = normTagList(r.basicTags || []);
+    var hits = gTags.filter(function(t){ return mTags.indexOf(t) >= 0; });
+    var miss = gTags.filter(function(t){ return mTags.indexOf(t) < 0; });
+    var extra = mTags.filter(function(t){ return gTags.indexOf(t) < 0; });
+    var b = tcCmpRow('基础病机（标签对照）', mTags.join('、') || '—', gTags.join('、') || '—');
+    b.appendChild(el('div', 'an-line cmp' + (miss.length ? 'miss' : 'good'), '命中 ' + hits.length + ' / 参考 ' + gTags.length + '：' + (hits.join('、') || '—')));
+    b.appendChild(el('div', 'an-line cmpmiss', '漏标：' + (miss.join('、') || '无')));
+    if (extra.length) b.appendChild(el('div', 'an-line', '多标（模型补充）：' + extra.slice(0, 16).join('、') + (extra.length > 16 ? ' 等' : '')));
+    // 约分
+    var yNames = (((a.yuefen || {}).candidates) || []).map(function(x){ return x.name; });
+    var yHitTop = yNames.length && yNames[0] === r.yuefen;
+    var yHitAny = yNames.indexOf(r.yuefen) >= 0;
+    var y = tcCmpRow('约分', (yNames[0] || '—') + '（候选：' + (yNames.join('；') || '—') + '）', r.yuefen || '—');
+    y.appendChild(el('div', 'an-line ' + (yHitTop ? 'cmpgood' : (yHitAny ? '' : 'cmpmiss')), yHitTop ? '首选命中' : (yHitAny ? '参考值在候选中，但非首选' : '未命中')));
+    // 复合病机（六经）
+    var lj = a.liujing || {};
+    var refCh = ['太阳', '阳明', '少阳', '太阴', '少阴', '厥阴'].filter(function(ch){ return String(r.composite || '').indexOf(ch) >= 0; });
+    var modCh = lj.liujing || [];
+    var chHits = refCh.filter(function(ch){ return modCh.indexOf(ch) >= 0; });
+    var c = tcCmpRow('复合病机（六经）', (lj.suggested || '—') + (modCh.length ? '（' + modCh.join('、') + '）' : ''), (r.composite || '（未标注）') + (r.compositeNote ? '（' + r.compositeNote + '）' : ''));
+    c.appendChild(el('div', 'an-line', '六经关键词对照：参考含 ' + (refCh.join('、') || '—') + '；模型含 ' + (modCh.join('、') || '—') + '；重合 ' + (chHits.join('、') || '无') + '（仅供人工对照）'));
+    // 四证
+    var sz = a.sizheng || {};
+    tcCmpRow('四证', '有：' + ((sz.present || []).join('、') || '未明确') + '；合证候选：' + ((sz.he || []).join('、') || '未定'), (r.sizheng || '（未标注）') + (r.sizhengNote ? '（' + r.sizhengNote + '）' : ''));
+    // 法度
+    var fNames = (a.fadu || []).map(function(x){ return x.name + '（' + x.score + '）'; });
+    tcCmpRow('法度', fNames.join('；') || '—', (r.fadu || '（未标注）') + (r.faduNote ? '（' + r.faduNote + '）' : ''));
+    // 方
+    var cands = (model.candidates || []).map(function(x){ return { rank: x.rank, name: x.name, norm: normFormulaName(x.name) }; });
+    var gold = r.formulas || [], hitsF = [], missF = [];
+    gold.forEach(function(g){
+      var ng = normFormulaName(g);
+      var hit = cands.find(function(x){ return x.norm === ng || x.norm.indexOf(ng) >= 0 || ng.indexOf(x.norm) >= 0; });
+      if (hit) hitsF.push(g + '（模型#' + hit.rank + '）'); else missF.push(g);
+    });
+    var fbox = tcCmpRow('方（参考方 vs 模型候选）', (model.candidates || []).map(function(x){ return '#' + x.rank + ' ' + x.name; }).join('；') || '—', gold.join('、') || '（未标注）');
+    fbox.appendChild(el('div', 'an-line ' + (hitsF.length ? 'cmpgood' : 'cmpmiss'), '参考方命中：' + (hitsF.join('；') || '无') + '；未命中：' + (missF.join('、') || '无')));
+    $('tcCompare').appendChild(el('div', 'an-note', '自动对照只做字面/标签比较；许师口径（如“中风=病势”“外结范围”“四证合证”）与模型可能不同，请以教师解析为准。本页仅用于学习复盘，不是处方。'));
+  }
+  function tcRenderAnswer(ans, model){
+    var r = ans.reference || {};
+    clearNode($('tcRef'));
+    tcRefRow('基础病机', (r.basicRaw || []).join(' / '));
+    tcRefRow('约分', r.yuefen);
+    tcRefRow('复合病机', (r.composite || '（未标注）') + (r.compositeNote ? '（' + r.compositeNote + '）' : ''));
+    tcRefRow('四证', (r.sizheng || '（未标注）') + (r.sizhengNote ? '（' + r.sizhengNote + '）' : ''));
+    tcRefRow('法度', (r.fadu || '（未标注）') + (r.faduNote ? '（' + r.faduNote + '）' : ''));
+    var fzRow = tcRefRow('参考方', '');
+    var fzBox = fzRow.querySelector('.refval'); clearNode(fzBox);
+    (r.formulas || []).forEach(function(n){
+      var d = el('div', 'an-line'); d.appendChild(el('b', '', '【' + n + '】'));
+      var note = (r.formulaNotes || {})[n]; if (note) d.appendChild(document.createTextNode(' ' + note));
+      fzBox.appendChild(d);
+    });
+    clearNode($('tcSteps'));
+    (ans.steps || []).forEach(function(s, i){
+      var box = el('div', 'an-item'); var line = el('div'); line.appendChild(el('b', '', (i + 1) + '. ' + s.title)); box.appendChild(line);
+      box.appendChild(el('div', 'an-line', s.content)); $('tcSteps').appendChild(box);
+    });
+    clearNode($('tcReview'));
+    (ans.reviewPoints || []).forEach(function(t){ $('tcReview').appendChild(el('div', 'an-line', '· ' + t)); });
+    $('tcRefNote').textContent = ans.note || '';
+    $('tcAnswerCard').classList.remove('hidden');
+    tcRenderCompare(model, ans);
+    $('tcCompareCard').classList.remove('hidden');
+    $('tcAnswerCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('tcRunBtn').addEventListener('click', function(){
+    if (!tcCurrent) return;
+    tcReset();
+    $('tcRunBtn').disabled = true; tcSetRunStatus('模型盲做中，请稍候…');
+    tcPost('/api/recommend', { body: tcCurrent.caseText, top: 8 }).then(function(res){
+      $('tcRunBtn').disabled = false;
+      if (!res.body || !res.body.ok) { tcSetRunStatus((res.body && res.body.error) || '模型调用失败', true); return; }
+      tcModel = res.body;
+      $('tcModelMeta').textContent = '盲做用时 ' + tcModel.elapsed + ' 秒 · 未查看参考答案';
+      clearNode($('tcModelCands'));
+      (tcModel.candidates || []).forEach(function(x){ $('tcModelCands').appendChild(el('span', 'factchip', '#' + x.rank + ' ' + x.name)); });
+      renderAnalysis(tcModel.analysis, $('tcModelAnalysis'));
+      $('tcModelCard').classList.remove('hidden');
+      $('tcAnswerWrap').classList.remove('hidden');
+      $('tcRevealBtn').disabled = false;
+      tcSetRunStatus('模型盲做完成。可以先消化它的分析，再点「对答案 · 看教师解析」。');
+    }).catch(function(){ $('tcRunBtn').disabled = false; tcSetRunStatus('网络错误，请稍后再试', true); });
+  });
+  $('tcRevealBtn').addEventListener('click', function(){
+    if (!tcCurrent || !tcModel) return;
+    $('tcRevealBtn').disabled = true; tcSetRunStatus('正在取参考答案…');
+    tcPost('/api/teacher/answer', { id: tcCurrent.id }).then(function(res){
+      if (!res.body || !res.body.ok) { tcSetRunStatus((res.body && res.body.error) || '取参考答案失败', true); $('tcRevealBtn').disabled = false; return; }
+      tcAnswer = res.body; tcRenderAnswer(tcAnswer, tcModel);
+      tcSetRunStatus('');
+    }).catch(function(){ $('tcRevealBtn').disabled = false; tcSetRunStatus('网络错误，请稍后再试', true); });
+  });
+  $('tcSelect').addEventListener('change', function(){ if (this.value) tcLoadCase(this.value); });
+  $('tcResetBtn').addEventListener('click', tcReset);
+
   // ================= 视图切换 =================
-  var viewTool = $('viewTool'), viewAdmin = $('viewAdmin'), tabTool = $('tabTool'), tabAdmin = $('tabAdmin'), toolFooter = $('toolFooter');
+  var viewTool = $('viewTool'), viewAdmin = $('viewAdmin'), viewTeacher = $('viewTeacher'), tabTool = $('tabTool'), tabAdmin = $('tabAdmin'), tabTeacher = $('tabTeacher'), toolFooter = $('toolFooter');
   function showView(v){
     var isAdmin = v === 'admin';
+    var isTeacher = v === 'teacher';
     viewAdmin.classList.toggle('hidden', !isAdmin);
-    viewTool.classList.toggle('hidden', isAdmin);
-    toolFooter.classList.toggle('hidden', isAdmin);
+    viewTeacher.classList.toggle('hidden', !isTeacher);
+    viewTool.classList.toggle('hidden', isAdmin || isTeacher);
+    toolFooter.classList.toggle('hidden', isAdmin || isTeacher);
     tabAdmin.classList.toggle('active', isAdmin);
-    tabTool.classList.toggle('active', !isAdmin);
-    try { history.replaceState(null, '', location.pathname + (isAdmin ? '#admin' : '')); } catch(e) {}
+    tabTool.classList.toggle('active', v === 'tool');
+    try { history.replaceState(null, '', location.pathname + (isAdmin ? '#admin' : (isTeacher ? '#teacher' : ''))); } catch(e) {}
     if (isAdmin) {
       if (adminCred) { if (adminMain.style.display === 'none') { verifyAdminCred(true); } }
       else { adminLoginCard.style.display = 'block'; adminMain.style.display = 'none'; }
     }
+    if (isTeacher) tcLoadCases();
   }
   tabTool.addEventListener('click', function(){ showView('tool'); });
   tabAdmin.addEventListener('click', function(){ showView('admin'); });
+  tabTeacher.addEventListener('click', function(){ showView('teacher'); });
+  $('teacherBack').addEventListener('click', function(){ showView('tool'); });
 
   // ================= 初始化 =================
   refreshToolAuthUI();
-  showView(wantAdmin ? 'admin' : 'tool');
+  showView(wantAdmin ? 'admin' : (wantTeacher ? 'teacher' : 'tool'));
   if (adminCred) {
     verifyAdminCred(wantAdmin).then(function(ok){
       if (ok) { if ($('adminLoginStatus').textContent === '已退出管理员') setAdminLoginStatus(''); }
