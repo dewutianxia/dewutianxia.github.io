@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f7f3">
-<title>海外托管测试页 · 中医预诊</title>
+<title>中医预诊 · 手机问卷</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7f3;color:#18382f;font:17px/1.7 "PingFang SC","Microsoft YaHei UI",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px}
 .card{background:#fff;border:1px solid #e0e9e2;border-radius:18px;padding:22px;box-shadow:0 3px 16px #123a2c05;margin:16px 0}
-h1{font-size:24px;line-height:1.4;margin:0 0 6px;color:#155b4d}
+h1{font-size:25px;line-height:1.4;margin:0 0 4px;color:#155b4d}
 h2{font-size:18px;margin:0 0 8px;color:#155b4d}
 p{margin:8px 0}
 .muted{color:#566e66;font-size:14px}
@@ -20,36 +20,33 @@ a.btn{display:flex;align-items:center;justify-content:center;min-height:50px;bac
 a.btn.secondary{background:#fff;color:#125d4e;border:1px solid #b9d2c6}
 a{color:#0b5948}
 code{background:#eef4f1;border-radius:6px;padding:2px 6px;font-size:15px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:#566e66;margin-top:10px}
-.kv b{color:#18382f;font-weight:600}
+ol{padding-left:22px;margin:8px 0}li{margin:5px 0}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>海外托管测试页</h1>
-  <p class="muted">中医预诊 · GitHub Pages 免费静态托管连通性测试</p>
-  <div class="ok" id="verdict">如果你在手机微信里直接看到这个页面，没有腾讯云“页面访问提示”，就说明海外免费静态托管在你的手机上可以打开。</div>
-  <div class="kv" id="info">
-    <span>当前环境</span><b id="env">检测中…</b>
-    <span>页面地址</span><b id="url">—</b>
-    <span>打开时间</span><b id="time">—</b>
+  <h1>中医预诊 · 手机问卷</h1>
+  <p class="muted">手机微信直接打开，不用再点腾讯云“页面访问提示”</p>
+  <div class="ok">这个页面放在 GitHub Pages 上；你填写的问卷、图片和医生登录，仍然发送到你原来的腾讯云加密后台保存。原来那份测试记录不会丢，模板和病历格式也没有变。</div>
+  <div class="card">
+    <h2>开始使用</h2>
+    <a class="btn" href="/pvtrial26/">打开预诊问卷 →</a>
+    <a class="btn secondary" href="/pvtrial26/admin">医生登录后台 →</a>
+    <p class="muted">后台密码就是你之前设好的那个演示后台专用密码（不是演示码）。登录后点“分享填写链接”，把整段说明发给需要填写的人即可；对方第一次打开也不会再遇到腾讯云提示页。</p>
   </div>
   <div class="card">
-    <h2>试一下问卷界面预览</h2>
-    <p class="muted">这是原问卷界面的<strong>静态预览版</strong>，用来体验排版和操作；数据只存在当前标签页里，关闭页面即清空，不会保存到你的腾讯云后台，也没有真实病历。</p>
-    <a class="btn" href="/pvtrial26/">打开预诊问卷预览 →</a>
-    <a class="btn secondary" href="/pvtrial26/admin">打开医生后台预览 →</a>
-    <p class="muted">后台演示密码：任意 10 位以上即可，例如 <code>demo123456</code>。</p>
+    <h2>现在能做什么</h2>
+    <ol>
+      <li>填写问卷并提交，医生后台立刻能看到；提交后同一浏览器 2 小时内可补充文字或图片。</li>
+      <li>医生在手机或电脑上看列表、当前病历、原始答卷、逐项问答、图片，导出 Word，给同事发单份只读授权。</li>
+      <li>填写链接可选 24 小时、7 天或 30 天，随时能停用；收件箱上限已提高到 200 份。</li>
+      <li>所有答卷和图片仍加密保存在你的腾讯云环境里，GitHub 只放网页外壳，不保存任何患者资料。</li>
+    </ol>
   </div>
   <div class="warn">
-    静态预览的限制：图片不会真正上传，导出 Word 不可用，同事授权不能跨浏览器使用；刷新或关闭本标签页后数据会清空。正式收件仍以原来的腾讯云系统为准，本页没有复制或上传任何原有数据。
+    <strong>使用边界：</strong>目前仍只允许用虚构资料测试，请不要填入患者真实姓名、病情或真实报告；正式用于患者前需要医院完成合规评估。系统能否长期运行取决于你的腾讯云环境是否有效（在控制台可续费/查看到期时间）以及 GitHub Pages 在你所在网络的访问情况。请定期在后台导出重要记录留底。
   </div>
-  <p class="muted" style="margin-top:18px">如果你在这个页面看到“腾讯云提示页”，说明你的网络仍把该地址转发到了腾讯云（通常不会）；如果你打不开或一直转圈，请把微信里看到的画面截图发给我。</p>
+  <p class="muted" style="margin-top:18px">若页面打不开、提交失败或图片不显示，请把当时的截图发给我（不要截密码）；也可以先用原腾讯云地址作为备用入口。</p>
 </div>
-<script>
-document.getElementById('env').textContent=/MicroMessenger/i.test(navigator.userAgent)?'微信内置浏览器':/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'手机浏览器':'电脑浏览器';
-document.getElementById('url').textContent=location.href;
-document.getElementById('time').textContent=new Date().toLocaleString('zh-CN',{hour12:false});
-</script>
 </body>
 </html>

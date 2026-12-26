@@ -1,6 +1,17 @@
 ;(function(){
 'use strict'
 const {form:F,record:R,samples:sample,template}=window.modules
+const PV=window.PV_CONFIG||{},TOKEN=!!PV.tokenMode,API_BASE=PV.apiBase||''
+const tokenStore={
+ get(k){try{return (k==='owner'?localStorage:sessionStorage).getItem('pv_'+k)||''}catch{return ''}},
+ set(k,v){try{(k==='owner'?localStorage:sessionStorage).setItem('pv_'+k,v)}catch{}},
+ clear(k){try{(k==='owner'?localStorage:sessionStorage).removeItem('pv_'+k)}catch{}}
+}
+function authHeaders(extra){
+ const h=Object.assign({},extra||{})
+ if(TOKEN)for(const k of ['owner','fill','add','view']){const v=tokenStore.get(k);if(v)h['X-PV-'+k[0].toUpperCase()+k.slice(1)]=v}
+ return h
+}
 const $=id=>document.getElementById(id),root=$('root'),header=$('actions'),modal=$('modal'),content=$('content')
 function el(tag,cls='',...kids){const n=document.createElement(tag);n.className=cls;for(const x of kids)if(x!=null&&x!==false)n.append(x);return n}
 const div=(cls,...kids)=>el('div',cls,...kids),stack=(...kids)=>div('stack',...kids),muted=t=>div('muted',t),h2=t=>el('h2','',t),title=t=>el('h1','',t)
@@ -23,15 +34,21 @@ const today=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10)
 function token(){return [...crypto.getRandomValues(new Uint8Array(20))].map(c=>c.toString(16).padStart(2,'0')).join('')}
 async function api(path,body){
  let res
- try{res=await fetch('/pvtrial26/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-PV':'1'},body:JSON.stringify(body)}:{cache:'no-store'})}
+ try{res=await fetch((TOKEN?API_BASE:'')+'/pvtrial26/api/'+path,body?{method:'POST',headers:authHeaders({'Content-Type':'application/json','X-PV':'1'}),body:JSON.stringify(body)}:{cache:'no-store',headers:authHeaders()})}
  catch{throw Error('连接中断，请检查手机网络，稍后重试。')}
  const out=await res.json()
  if(!res.ok){
-  if(res.status===401&&state?.owner){state.owner=false;dirty=false;location.replace('/pvtrial26/admin')}
+  if(res.status===401&&state?.owner){state.owner=false;dirty=false;if(TOKEN)tokenStore.clear('owner');location.replace('/pvtrial26/admin')}
   throw Error(out.error||'请稍后重试')
  }
  return out
 }
+async function authBlob(url){
+ const res=await fetch(TOKEN?API_BASE+url:url,{headers:authHeaders()})
+ if(!res.ok)throw Error('资料读取失败，请重新登录或刷新后再试。')
+ return res.blob()
+}
+function blobSrc(url){return TOKEN?authBlob(url).then(b=>URL.createObjectURL(b)):url}
 function top(...buttons){header.replaceChildren(...buttons.filter(Boolean))}
 function pageTop(...nodes){root.replaceChildren(...nodes);scrollTo(0,0)}
 function blank(t,desc){pageTop(div('sheet center stack',title(t),muted(desc),anchor('返回首页','/pvtrial26/')))}
@@ -42,19 +59,19 @@ function check(text){
 }
 function expander(t,...body){return el('details','',el('summary','',t),...body)}
 function status(s){return div('notice',s)}
-function demoNotice(){return status('海外静态预览 · 仅限虚构示例，数据只留在本标签页，关闭即清空。请勿填写真实资料。')}
+function demoNotice(){return status('腾讯云联网演示，仅限虚构资料和示例图片。请勿填写真实姓名、病情或上传真实报告。')}
 let dirty=false,busy=false,state={},poller,viewerTimer,visibilityRefresh=null
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
-function viewImage(src,text){const im=el('img','large');im.src=src;im.alt=text;show(text,im,muted('可用双指缩放查看细节。'))}
+function viewImage(src,text){const im=el('img','large');im.alt=text;Promise.resolve(src).then(u=>{im.src=u}).catch(error);show(text,im,muted('可用双指缩放查看细节。'))}
 function imageBtn(src,text){
- const im=el('img');im.src=src;im.alt=text;im.loading='lazy'
+ const im=el('img');im.alt=text;im.loading='lazy';Promise.resolve(src).then(u=>{im.src=u}).catch(error)
  const b=btn('',()=>viewImage(src,text),'imageBtn');b.append(im);return b
 }
 function gallery(d,guest=false){
  const wrap=div('gallery')
  for(const x of d.pictures){
    const url='/pvtrial26/api/photo?id='+d.id+'&pic='+x.id+(guest?'&guest=1':'')
-   wrap.append(stack(imageBtn(url,x.kind),div('',el('b','',x.kind),muted(x.caption),muted(x.from+' · '+dt(x.at)))))
+   wrap.append(stack(imageBtn(blobSrc(url),x.kind),div('',el('b','',x.kind),muted(x.caption),muted(x.from+' · '+dt(x.at)))))
  }
  return d.pictures.length?div('card stack',h2('资料图片（'+d.pictures.length+'）'),wrap):null
 }
@@ -439,6 +456,7 @@ function preview(){
     busy=true;submit.textContent='正在保存…'
     try{
       const res=editing?await api('review',{id:editing.id,revision:editing.revision,answers}):await api('submit',{answers,doctor:mode==='doctor',sample:!!example,request,photos:images,consent:true})
+      if(!editing&&TOKEN&&res.add)tokenStore.set('add',res.add)
       clearDraft();dirty=false;busy=false;a={};images=[];editing=null
       if(mode==='doctor'&&location.pathname==='/pvtrial26/admin'&&location.hash==='#case='+res.id){
         await detail(res.id);msg('核对稿已保存，原始答卷仍可查阅。')
@@ -479,7 +497,7 @@ function receipt(){
    div('tip','在这个浏览器里可以继续补充。入口最长保留 2 小时，再次提交新问卷后将切换至新记录。'),
    btn('＋ 补充文字或图片',()=>supplement(id,false,receipt),'primary'),anchor('再填一份','/pvtrial26/','text')))
 }
-async function logout(){await api('logout',{});location.replace('/pvtrial26/admin')}
+async function logout(){try{await api('logout',{})}finally{if(TOKEN)tokenStore.clear('owner')}location.replace('/pvtrial26/admin')}
 function login(){
  top()
  const first=!state.ready, pw=input('至少 10 位','password'), again=input('再输一遍密码','password')
@@ -498,7 +516,8 @@ function login(){
  }
  const submit=btn(first?'启用后台':'登录后台',async()=>{
    if(first&&pw.value!==again.value)throw Error('两次输入的密码不一致。')
-   await api('login',{password:pw.value,setup:first?pin.value:''})
+   const out=await api('login',{password:pw.value,setup:first?pin.value:''})
+   if(TOKEN&&out.token)tokenStore.set('owner',out.token)
    state.owner=true;state.local=true;state.ready=true;state.fill=true
    await adminRoute()
  },'primary')
@@ -529,15 +548,17 @@ async function copyText(text,ok,fallback){
    }
  }
 }
-async function mobile(on){
- const box=await api('lan',on==null?undefined:{on})
+async function mobile(on,days=1,reset=false){
+ const box=await api('lan',on==null?undefined:{on,days,reset})
  if(box.lan){
-   box.lan.note='【中医预诊·填写】请用手机打开下面的链接填写问卷：\n'+box.lan.url+'\n首次打开如出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入，不需要腾讯云账号。\n仅限虚构资料演示，请勿填写真实姓名、病情或上传真实报告。链接有效至 '+dt(box.lan.end)+'。'
-   show('分享填写链接',div('tip','点“复制整段说明（含链接）”，直接粘贴发给填写人。对方可用手机流量或微信打开；首次若出现腾讯云“页面访问提示”，等约 3 秒点“确定访问”即可。只分享填写链接，请保管好后台密码。'),
+   box.lan.note='【中医预诊·填写】请用手机打开下面的链接填写问卷：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n仅限虚构资料演示，请勿填写真实姓名、病情或上传真实报告。链接有效至 '+dt(box.lan.end)+'。'
+   show('分享填写链接',div('tip','点“复制整段说明（含链接）”，直接粘贴发给填写人。对方可用手机流量或微信打开；若出现腾讯云“页面访问提示”，等约 3 秒点“确定访问”即可。只分享填写链接，请保管好后台密码。'),
      codeBlock(box.lan),status('仅可使用虚构资料，链接到 '+dt(box.lan.end)+' 为止。请勿在群聊或公开平台传播。'),
+     div('buttons',btn('换成 7 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,7,true)},'text'),btn('换成 30 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,30,true)},'text')),
      btn('停用填写链接',async()=>{if(confirm('关闭后，尚未提交的问卷将无法提交。确认关闭？'))await mobile(false)},'danger'))
  }else show('生成填写链接',muted('发给少量指定的试填人，可完成填写和提交后补充。只有登录医生后台才能查看列表。'),
-   status('此网址仅供虚构资料演示。每次开启 24 小时，可随时关闭。'),btn('开启 24 小时试填',()=>mobile(true),'primary'))
+   status('此网址仅供虚构资料演示。可选 24 小时、7 天或 30 天，随时可停用；到期不会删除已收记录。'),
+   div('buttons',btn('开启 24 小时试填',()=>mobile(true,1),'primary'),btn('开启 7 天',()=>mobile(true,7)),btn('开启 30 天',()=>mobile(true,30))))
 }
 
 let query='',filter='all'
@@ -582,8 +603,8 @@ async function inbox(){
  }
  term.oninput=()=>{query=term.value.trim();paint()}
  pageTop(stack(div('top',title('预诊记录'),div('buttons',btn('分享填写链接',()=>mobile()),anchor('＋ 新增记录','/pvtrial26/?work=1','btn primary'))),
-  status('海外静态预览 · 模拟后台，数据只在本标签页，不含真实收件功能。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text')),statusbar,list,
-  muted('退出时请点右上角的“退出”。这是静态预览，关闭标签页后数据清空。')))
+  status('腾讯云演示收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。只允许虚构资料。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text')),statusbar,list,
+  muted('退出时请点右上角的“退出”。问卷和资料只在本次独立的腾讯云演示环境中显示。')))
  poller=setInterval(()=>{if(!document.hidden)refresh()},15000)
  if(visibilityRefresh)document.removeEventListener('visibilitychange',visibilityRefresh)
  visibilityRefresh=()=>{if(!document.hidden&&list.isConnected)refresh(true)}
@@ -604,6 +625,7 @@ async function grant(d){
    },'primary'))
 }
 function endView(){
+ if(TOKEN)tokenStore.clear('view')
  clearInterval(viewerTimer);modal.close();content.replaceChildren();top()
  blank('查看已结束','权限已被撤销或到期。需要再次查看，请联系授权人。')
 }
@@ -624,7 +646,16 @@ async function detail(id,guest=false){
      try{await api('check?id='+id+'&guest=1')}catch{endView()}
    },4000)
  }else{
-  tools.append(btn('修改与核对',()=>{top();form(d,true)},'primary'),btn('追加资料',()=>supplement(id,true,()=>detail(id))),btn('授权查看',()=>grant(d)),anchor('导出 Word','/pvtrial26/api/word?id='+id))
+   tools.append(btn('修改与核对',()=>{top();form(d,true)},'primary'),btn('追加资料',()=>supplement(id,true,()=>detail(id))),btn('授权查看',()=>grant(d)),anchor('导出 Word','/pvtrial26/api/word?id='+id))
+   const wordLink=tools.querySelector('a')
+   if(TOKEN)wordLink.addEventListener('click',async e=>{
+     e.preventDefault()
+     try{
+       const blob=await authBlob(wordLink.getAttribute('href'))
+       const a=el('a');a.href=URL.createObjectURL(blob);a.download=(wordLink.textContent.includes('原始')?'raw-':'preview-')+id.slice(-6)+'.docx'
+       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
+     }catch(err){error(err)}
+   })
   const tabs=div('buttons noPrint'),slot=stack()
   function switchTab(i){
    tabs.replaceChildren()
@@ -666,8 +697,9 @@ async function boot(){
  const hash=new URLSearchParams(location.hash.slice(1))
  const path=location.pathname.slice(10)||'/'
  const search=new URLSearchParams(location.search); if(search.has('fill'))hash.set('fill',search.get('fill')); if(hash.has('fill')){
-  await api('enter',{ticket:hash.get('fill')})
-  history.replaceState(null,'','/pvtrial26/')
+   const out=await api('enter',{ticket:hash.get('fill')})
+   if(TOKEN&&out.fill)tokenStore.set('fill',out.fill)
+   history.replaceState(null,'','/pvtrial26/')
  }
  state=await api('state')
  if(state.owner&&!/^\/read$/.test(path))document.querySelector('.logo').href='/pvtrial26/admin'
@@ -677,7 +709,9 @@ async function boot(){
      if(h.has('access')){
        const ticket=h.get('access')
        pageTop(div('sheet center stack',title('单份资料查看'),muted('请确认你是被授权的查看人。领取后仅当前浏览器有效。'),btn('领取并查看',async()=>{
-         const {id}=await api('accept',{ticket})
+         const out=await api('accept',{ticket})
+         if(TOKEN&&out.view)tokenStore.set('view',out.view)
+         const id=out.id
          history.replaceState(null,'','/pvtrial26/read')
          await detail(id,true)
        },'primary')))
