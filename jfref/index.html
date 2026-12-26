@@ -579,6 +579,17 @@
     // ⑨ 方序 / 交替参考（经典医案与知识库证据）
     var s8 = makeSec('⑨ 方序 / 交替参考（学习）');
     var rg = a.regimen || {};
+    var sc = rg.sixChannel || {};
+    if (sc.principle) {
+      var scBox = el('div', 'an-item'); scBox.appendChild(el('b', '', '六经病传与交替快慢（原文依据）'));
+      scBox.appendChild(el('div', 'an-line', sc.principle));
+      (sc.evidence || []).forEach(function(e){
+        scBox.appendChild(el('div', 'an-line', '· ' + (e.title || '') + '：' + (e.quote || '') + '（' + (e.source || '') + '）'));
+      });
+      (sc.currentHints || []).forEach(function(h){ scBox.appendChild(el('div', 'an-line cmp', '本次提示：' + h)); });
+      addNote(scBox, sc.note || '');
+      s8.appendChild(scBox);
+    }
     (rg.options || []).forEach(function(op, i){
       var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', (i + 1) + '. ' + (op.sequence || []).join(' → ')));
