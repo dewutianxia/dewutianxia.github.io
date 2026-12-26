@@ -656,14 +656,16 @@ async function detail(id,guest=false){
      try{await api('check?id='+id+'&guest=1')}catch{endView()}
    },4000)
  }else{
-   tools.append(btn('修改与核对',()=>{top();form(d,true)},'primary'),btn('追加资料',()=>supplement(id,true,()=>detail(id))),btn('授权查看',()=>grant(d)),anchor('导出 Word','/pvtrial26/api/word?id='+id))
+   let copyCurrent=()=>R.text(d.lines)
+   tools.append(btn('修改与核对',()=>{top();form(d,true)},'primary'),btn('追加资料',()=>supplement(id,true,()=>detail(id))),btn('授权查看',()=>grant(d)),anchor('导出 Word','/pvtrial26/api/word?id='+id),btn('复制病历文字',()=>{try{copyText(copyCurrent(),'已复制病历文字，可粘贴到微信或 Word')}catch(err){error(err)}},'text'),btn('打印 / 另存 PDF',()=>window.print(),'text'))
    const wordLink=tools.querySelector('a')
    if(TOKEN)wordLink.addEventListener('click',async e=>{
      e.preventDefault()
      try{
        const blob=await authBlob(wordLink.getAttribute('href'))
        const a=el('a');a.href=URL.createObjectURL(blob);a.download=(wordLink.textContent.includes('原始')?'raw-':'preview-')+id.slice(-6)+'.docx'
-       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
+        document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
+        if(/MicroMessenger/i.test(navigator.userAgent))setTimeout(()=>msg('Word 已生成。若没有开始下载，请点右上角“···”选择“在浏览器打开”再导出；也可点“复制病历文字”直接粘贴。'),600)
      }catch(err){error(err)}
    })
   const tabs=div('buttons noPrint'),slot=stack()
@@ -674,13 +676,17 @@ async function detail(id,guest=false){
      const a=d.review||d.original,box=div('card')
      for(const row of F.raw(a,d.review||d.doctor?'doctor':'patient'))box.append(div('raw',muted(row.label),el('p','',row.text)))
      slot.replaceChildren(box)
-   }else slot.replaceChildren(paper(i?d.before:d.lines))
+     copyCurrent=()=>[...slot.querySelectorAll('.raw')].map(x=>x.innerText.trim()).join('\n')
+    }else{
+     copyCurrent=()=>R.text(i?d.before:d.lines)
+     slot.replaceChildren(paper(i?d.before:d.lines))
+    }
    tools.querySelector('a').href='/pvtrial26/api/word?id='+id+(i===1?'&original=1':'')
    tools.querySelector('a').textContent=i===1?'导出原始稿':'导出 Word'
   }
   switchTab(0)
   body.append(tools,tabs,slot)
-  if(/MicroMessenger/i.test(navigator.userAgent))body.append(div('muted noPrint','微信内若点“导出 Word”没有开始下载，请点右上角“···”选择“在浏览器打开”，再点一次导出。'))
+  if(/MicroMessenger/i.test(navigator.userAgent))body.append(div('muted noPrint','微信内若点“导出 Word”没有开始下载，请点右上角“···”选择“在浏览器打开”，再点一次导出；也可点“复制病历文字”或“打印 / 另存 PDF”。'))
  }
  if(d.pictures.length)body.append(gallery(d,guest))
  if(d.notes.length)body.append(div('card stack',h2('补充记录'),...d.notes.map(n=>div('raw',muted(dt(n.at)+'　'+n.from+'　图片 '+n.count+' 张'),n.text))))
