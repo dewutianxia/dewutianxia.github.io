@@ -240,7 +240,7 @@
 
     <div id="resultCard" class="card hidden">
       <div id="meta" class="meta"></div>
-      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 约分 → 复合病机（六经）→ 四证 → 法度 → 方证 → 候选方。约分、复合病机、四证是三个独立环节。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
+      <div class="sec-note">模型分析草稿：四诊 → 基础病机 → 约分 → 复合病机（六经）→ 四证 → 三观验证 → 法度 → 方证 → 候选方。约分、复合病机、四证是三个独立环节；三观统六经，机器三观仅为提示。每一环都可能判断错；仅供学习参考，须医生结合面诊核对，候选方不是处方。</div>
       <div id="analysis"></div>
       <div class="cands-head">候选方</div>
       <div id="cands"></div>
@@ -293,6 +293,10 @@
         <div class="eyebrow">REFERENCE</div>
         <div class="teach-title2">参考答案</div>
         <div id="tcRef"></div>
+        <div class="sec" id="tcSanjianSec" style="display:none">
+          <div class="sec-title">三观与病机分析</div>
+          <div id="tcSanjian"></div>
+        </div>
         <div class="sec">
           <div class="sec-title">教师解析步骤</div>
           <div id="tcSteps"></div>
@@ -522,8 +526,20 @@
     addNote(s5, sz.note || '');
     out.appendChild(s5);
 
-    // ⑥ 法度（候选）
-    var s6 = makeSec('⑥ 法度（候选）');
+    // ⑥ 三观验证（机器草稿）
+    var s6a = makeSec('⑥ 三观验证（表里 / 正邪 / 津液）');
+    var sg = a.sanguan || {};
+    [['表里观', sg.biaoli], ['正邪观', sg.zhengxie], ['津液观', sg.jinye]].forEach(function(pair){
+      var box = el('div', 'an-item');
+      box.appendChild(el('b', '', pair[0]));
+      box.appendChild(el('div', 'an-line', pair[1] || '证据不足，待补充。'));
+      s6a.appendChild(box);
+    });
+    addNote(s6a, sg.note || '机器三观草稿仅作提示，不能替代医生综合判断。');
+    out.appendChild(s6a);
+
+    // ⑦ 法度（候选）
+    var s6 = makeSec('⑦ 法度（候选）');
     (a.fadu || []).forEach(function(x, idx){
       var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', (idx + 1) + '. ' + x.name));
@@ -541,8 +557,8 @@
     if (!(a.fadu || []).length) addNote(s6, '病机证据不足，未推出法度候选。');
     out.appendChild(s6);
 
-    // ⑦ 方证（对应候选方）
-    var s7 = makeSec('⑦ 方证（对应候选方）');
+    // ⑧ 方证（对应候选方）
+    var s7 = makeSec('⑧ 方证（对应候选方）');
     (a.fangzheng || []).forEach(function(x){
       var box = el('div', 'an-item'); var line = el('div');
       line.appendChild(el('b', '', '【' + x.name + '】'));
@@ -893,6 +909,21 @@
       var note = (r.formulaNotes || {})[n]; if (note) d.appendChild(document.createTextNode(' ' + note));
       fzBox.appendChild(d);
     });
+    var sjBox = $('tcSanjian'); clearNode(sjBox);
+    var sj = ans.sanjian || {}, sjAny = false;
+    ['表里观', '正邪观', '津液观'].forEach(function(k){
+      if (sj[k]) {
+        sjAny = true;
+        var box = el('div', 'an-item'); box.appendChild(el('b', '', k));
+        box.appendChild(el('div', 'an-line', sj[k])); sjBox.appendChild(box);
+      }
+    });
+    if (ans.analysis) {
+      sjAny = true;
+      var ab = el('div', 'an-item'); ab.appendChild(el('b', '', '病机分析 / 按语'));
+      ab.appendChild(el('div', 'an-line', ans.analysis)); sjBox.appendChild(ab);
+    }
+    $('tcSanjianSec').style.display = sjAny ? 'block' : 'none';
     clearNode($('tcSteps'));
     (ans.steps || []).forEach(function(s, i){
       var box = el('div', 'an-item'); var line = el('div'); line.appendChild(el('b', '', (i + 1) + '. ' + s.title)); box.appendChild(line);
