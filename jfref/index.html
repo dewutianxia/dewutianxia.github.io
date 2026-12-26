@@ -272,7 +272,7 @@
       <div class="card adminpanel">
         <div class="adminhead row-between">
           <div><div class="eyebrow">CODES</div><h2>已开授权码</h2></div>
-          <button id="refreshBtn" class="textbtn" type="button">刷新</button>
+          <div><button id="copyShare" class="textbtn" type="button">复制分享链接</button><button id="refreshBtn" class="textbtn" type="button">刷新</button></div>
         </div>
         <div class="hint" style="margin:2px 0 8px">建议一人一码：每码首次使用自动绑定一台设备，转发到别的手机也用不了；对方换手机可点「解绑设备」；发现异常直接「停用」。</div>
         <div id="list"></div>
@@ -660,6 +660,9 @@
     }).catch(function(){ adminCred = ''; setAdminLoginStatus('网络错误，请稍后再试', true); });
   });
   $('refreshBtn').addEventListener('click', function(){ loadAdminList(); });
+  $('copyShare').addEventListener('click', function(){
+    copyText('https://dewutianxia.github.io/jfref/', '已复制分享链接（给别人的主站地址，不含任何授权码）');
+  });
   $('createBtn').addEventListener('click', function(){
     var label = $('label').value.trim(), days = parseInt($('days').value, 10) || 0, quota = parseInt($('quota').value, 10) || 0;
     $('createBtn').disabled = true;
