@@ -575,7 +575,7 @@ async function inbox(){
  let data=[],epoch=-1,inflight=false,limit=0
  function paint(){
    const matched=data.filter(d=>(filter==='all'||d.pending)&&[d.name,d.chief,d.date,d.id.slice(-6)].some(x=>x.toLowerCase().includes(query.toLowerCase())))
-   counts.textContent='共 '+data.length+' 份　待核对 '+data.filter(d=>d.pending).length+' 份'+(limit?'　上限 '+limit+' 份':'')
+   counts.textContent='共 '+data.length+' 份　待核对 '+data.filter(d=>d.pending).length+' 份'+(state.remote?'　'+(limit?'上限 '+limit+' 份':'不限份数'):'')
    all.className=filter==='all'?'active':'';todo.className=filter==='pending'?'active':''
    list.replaceChildren()
    if(!matched.length)list.append(div('blank stack',h2(data.length?'没有符合条件的记录':'等待第一份问卷'),muted(data.length?'可调整关键词或筛选条件。':'打开手机试填码，或在本机选一份虚构示例提交。'),
@@ -606,6 +606,7 @@ async function inbox(){
  term.oninput=()=>{query=term.value.trim();paint()}
  pageTop(stack(div('top',title('预诊记录'),div('buttons',btn('分享填写链接',()=>mobile()),anchor('＋ 新增记录','/pvtrial26/?work=1','btn primary'))),
    status('腾讯云演示收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。只允许虚构资料。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text'),state.remote&&btn('导出文字备份',exportBackup,'text')),statusbar,list,
+   muted('建议每月点一次“导出文字备份”，重要记录另存 Word 并保存图片。'),
   muted('退出时请点右上角的“退出”。问卷和资料只在本次独立的腾讯云演示环境中显示。')))
  poller=setInterval(()=>{if(!document.hidden)refresh()},15000)
  if(visibilityRefresh)document.removeEventListener('visibilitychange',visibilityRefresh)
