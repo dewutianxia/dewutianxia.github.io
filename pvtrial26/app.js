@@ -551,14 +551,16 @@ async function copyText(text,ok,fallback){
 async function mobile(on,days=1,reset=false){
  const box=await api('lan',on==null?undefined:{on,days,reset})
  if(box.lan){
-   box.lan.note='【中医预诊·填写】请用手机打开下面的链接填写问卷：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n仅限虚构资料演示，请勿填写真实姓名、病情或上传真实报告。链接有效至 '+dt(box.lan.end)+'。'
+   const forever=box.lan.end-Date.now()>300*86400000
+   const until=forever?'长期有效（直到你在后台手动停用）':dt(box.lan.end)
+   box.lan.note='【中医预诊·填写】请用手机打开下面的链接填写问卷：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n仅限虚构资料演示，请勿填写真实姓名、病情或上传真实报告。链接'+until+'。'
    show('分享填写链接',div('tip','点“复制整段说明（含链接）”，直接粘贴发给填写人。对方可用手机流量或微信打开；若出现腾讯云“页面访问提示”，等约 3 秒点“确定访问”即可。只分享填写链接，请保管好后台密码。'),
-     codeBlock(box.lan),status('仅可使用虚构资料，链接到 '+dt(box.lan.end)+' 为止。请勿在群聊或公开平台传播。'),
-     div('buttons',btn('换成 7 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,7,true)},'text'),btn('换成 30 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,30,true)},'text')),
+     codeBlock(box.lan),status('仅可使用虚构资料，链接'+(forever?'长期有效，直到你手动停用。':'到 '+until+' 为止。')+'请勿在群聊或公开平台传播。'),
+     div('buttons',btn('换成 7 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,7,true)},'text'),btn('换成 30 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,30,true)},'text'),btn('换成长期有效',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,0,true)},'text')),
      btn('停用填写链接',async()=>{if(confirm('关闭后，尚未提交的问卷将无法提交。确认关闭？'))await mobile(false)},'danger'))
  }else show('生成填写链接',muted('发给少量指定的试填人，可完成填写和提交后补充。只有登录医生后台才能查看列表。'),
-   status('此网址仅供虚构资料演示。可选 24 小时、7 天或 30 天，随时可停用；到期不会删除已收记录。'),
-   div('buttons',btn('开启 24 小时试填',()=>mobile(true,1),'primary'),btn('开启 7 天',()=>mobile(true,7)),btn('开启 30 天',()=>mobile(true,30))))
+   status('此网址仅供虚构资料演示。可选 24 小时、7 天、30 天或长期有效（直到你手动停用），随时可停用；到期不会删除已收记录。'),
+   div('buttons',btn('开启 24 小时试填',()=>mobile(true,1),'primary'),btn('开启 7 天',()=>mobile(true,7)),btn('开启 30 天',()=>mobile(true,30)),btn('长期有效（手动停用前）',()=>mobile(true,0))))
 }
 
 let query='',filter='all'
@@ -570,10 +572,10 @@ async function inbox(){
  const all=btn('全部',()=>{filter='all';paint()}),todo=btn('待核对',()=>{filter='pending';paint()})
  filters.append(all,todo)
  term.value=query
- let data=[],epoch=-1,inflight=false
+ let data=[],epoch=-1,inflight=false,limit=0
  function paint(){
    const matched=data.filter(d=>(filter==='all'||d.pending)&&[d.name,d.chief,d.date,d.id.slice(-6)].some(x=>x.toLowerCase().includes(query.toLowerCase())))
-   counts.textContent='共 '+data.length+' 份　待核对 '+data.filter(d=>d.pending).length+' 份'
+   counts.textContent='共 '+data.length+' 份　待核对 '+data.filter(d=>d.pending).length+' 份'+(limit?'　上限 '+limit+' 份':'')
    all.className=filter==='all'?'active':'';todo.className=filter==='pending'?'active':''
    list.replaceChildren()
    if(!matched.length)list.append(div('blank stack',h2(data.length?'没有符合条件的记录':'等待第一份问卷'),muted(data.length?'可调整关键词或筛选条件。':'打开手机试填码，或在本机选一份虚构示例提交。'),
@@ -595,7 +597,7 @@ async function inbox(){
     if(!list.isConnected)return
     if(epoch!==res.epoch||force){
       if(epoch>=0&&epoch!==res.epoch)msg('收到新增或更新的资料')
-      epoch=res.epoch;data=res.list;paint()
+       epoch=res.epoch;data=res.list;if(res.limit)limit=res.limit;paint()
     }
     signal.className='flash';signal.textContent='接收中，每 15 秒刷新'
    }catch{signal.textContent='连接中断，正在重试';signal.className='error'}
@@ -603,13 +605,20 @@ async function inbox(){
  }
  term.oninput=()=>{query=term.value.trim();paint()}
  pageTop(stack(div('top',title('预诊记录'),div('buttons',btn('分享填写链接',()=>mobile()),anchor('＋ 新增记录','/pvtrial26/?work=1','btn primary'))),
-  status('腾讯云演示收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。只允许虚构资料。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text')),statusbar,list,
+   status('腾讯云演示收件箱 · 可以直接把填写链接发给对方，无需同一 Wi-Fi。只允许虚构资料。'),div('tools',term,filters,btn('刷新',()=>refresh(true),'text'),state.remote&&btn('导出文字备份',exportBackup,'text')),statusbar,list,
   muted('退出时请点右上角的“退出”。问卷和资料只在本次独立的腾讯云演示环境中显示。')))
  poller=setInterval(()=>{if(!document.hidden)refresh()},15000)
  if(visibilityRefresh)document.removeEventListener('visibilitychange',visibilityRefresh)
  visibilityRefresh=()=>{if(!document.hidden&&list.isConnected)refresh(true)}
  document.addEventListener('visibilitychange',visibilityRefresh)
  await refresh(true)
+}
+async function exportBackup(){
+ const data=await api('export')
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
+ const a=el('a');a.href=URL.createObjectURL(blob);a.download='previsit-backup-'+today()+'.json'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)
+ msg('已导出文字备份（不含图片），请妥善保存到电脑或网盘。')
 }
 async function grant(d){
  const person=input('例如，王医生')
