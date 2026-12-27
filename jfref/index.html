@@ -1147,7 +1147,7 @@
     var items = (res && res.items) || [];
     $('lfResults').classList.remove('hidden');
     $('lfResTitle').textContent = (type === 'herb' ? '药物' : '方剂') + (res && res.q ? '结果：「' + res.q + '」' : '结果');
-    $('lfResCount').textContent = res ? ('共 ' + (res.total || 0) + ' 首' + ((res.total || 0) > items.length ? '，显示前 ' + items.length + ' 首' : '')) : '';
+    $('lfResCount').textContent = res ? ('共 ' + (res.total || 0) + (type === 'herb' ? ' 味' : ' 首') + ((res.total || 0) > items.length ? '，显示前 ' + items.length + (type === 'herb' ? ' 味' : ' 首') : '')) : '';
     if (!items.length) { list.appendChild(el('div', 'lf-empty', '没有找到。可以减少包含的药、去掉排除药，或换一个条件再试。')); return; }
     items.forEach(function(item){
       var wrap = el('div', 'lf-item');
@@ -1210,8 +1210,8 @@
   $('lfHerbFilter').addEventListener('input', lfRenderHerbGrid);
   $('lfFindFormula').addEventListener('click', lfFindFormula);
   $('lfFindHerb').addEventListener('click', lfFindHerb);
-  $('lfClearFormula').addEventListener('click', function(){ lfInc = []; lfExc = []; $('lfQFormula').value = ''; $('lfFadu').value = ''; $('lfZhen').value = ''; $('lfHerbFilter').value = ''; lfRenderPicks(); lfRenderHerbGrid(); lfSetMode('include'); });
-  $('lfClearHerb').addEventListener('click', function(){ lfQiSel = []; lfFlavorSel = []; $('lfQHerb').value = ''; lfRenderQiFlavorGrids(); });
+  $('lfClearFormula').addEventListener('click', function(){ lfInc = []; lfExc = []; $('lfQFormula').value = ''; $('lfFadu').value = ''; $('lfZhen').value = ''; $('lfHerbFilter').value = ''; lfRenderPicks(); lfRenderHerbGrid(); lfSetMode('include'); lfFindFormula(); });
+  $('lfClearHerb').addEventListener('click', function(){ lfQiSel = []; lfFlavorSel = []; $('lfQHerb').value = ''; lfRenderQiFlavorGrids(); lfFindHerb(); });
   $('lfQFormula').addEventListener('keydown', function(e){ if (e.key === 'Enter') lfFindFormula(); });
   $('lfQHerb').addEventListener('keydown', function(e){ if (e.key === 'Enter') lfFindHerb(); });
   $('lfFadu').addEventListener('change', lfFindFormula); $('lfZhen').addEventListener('change', lfFindFormula);
