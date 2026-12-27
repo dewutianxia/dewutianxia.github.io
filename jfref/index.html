@@ -51,6 +51,9 @@
   .lookup-searchrow{display:flex;gap:8px;align-items:stretch}
   .lookup-searchrow input{flex:1;min-width:0}
   .lk-go{flex:none;border:0;border-radius:13px;padding:0 18px;background:linear-gradient(135deg,#24574b,#173b34);color:#fffdf8;font:inherit;font-size:14px;font-weight:600;letter-spacing:.12em;cursor:pointer}
+  .lk-filter-row{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+  .lk-filter-row select{flex:1;min-width:112px;padding:9px 10px;font-size:12.5px;border-radius:10px;background:#fbf8f1}
+  .lk-filter-row input{flex:1.3;min-width:150px;padding:9px 10px;font-size:12.5px;border-radius:10px;background:#fbf8f1}
   .lk-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
   .lk-quick button{background:#f6f2e9;border:1px solid #ede5d6;border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;color:#6f6a5e;cursor:pointer}
   .lk-quick button:active{background:var(--chip);color:var(--chip-ink)}
@@ -294,7 +297,7 @@
     <div class="card lookup-head">
       <div class="eyebrow">FORMULA &amp; HERB ATLAS</div>
       <h2 style="font-family:'Songti SC','STSong','Noto Serif SC',serif;font-size:22px;margin:4px 0 2px;letter-spacing:.06em">查方 · 查药</h2>
-      <div class="hint">方库、方证、药性、药证都在这里。输入方名、药名、组成、症状、病机或功效关键词即可检索；点结果可展开全部内容。仅供学习参考，不是处方。</div>
+      <div class="hint" id="lkIntro">经方方剂与药解库：方含组成剂量、条文、许师方注；药含性味、药势、功效、经典经方注解、师徒问答。可按方名/药名、药物反查方、法度/方阵查方、四气五味查药。仅供学习参考，不是处方。</div>
       <div class="lookup-tabs">
         <button id="lkTabFormula" class="lk-tab active" type="button">查方剂</button>
         <button id="lkTabHerb" class="lk-tab" type="button">查药物</button>
@@ -302,6 +305,15 @@
       <div class="lookup-searchrow">
         <input id="lkQ" type="text" autocomplete="off" placeholder="例如：桂枝汤、小柴胡、千金苇茎汤、白头翁汤">
         <button id="lkGo" class="lk-go" type="button">查询</button>
+      </div>
+      <div class="lk-filter-row" id="lkFilterFormula">
+        <select id="lkFadu" aria-label="按法度筛选"><option value="">全部法度</option></select>
+        <select id="lkZhen" aria-label="按方阵筛选"><option value="">全部方阵</option></select>
+        <input id="lkHerb" type="text" autocomplete="off" placeholder="按药物反查方（如：桂枝）">
+      </div>
+      <div class="lk-filter-row hidden" id="lkFilterHerb">
+        <select id="lkQi" aria-label="按四气筛选"><option value="">四气（全部）</option></select>
+        <select id="lkFlavor" aria-label="按五味筛选"><option value="">五味（全部）</option></select>
       </div>
       <div id="lkQuick" class="lk-quick"></div>
       <div id="lkStatus" class="status"></div>
@@ -885,23 +897,37 @@
   $('exitAdminFromTool').addEventListener('click', function(){ logoutAdmin(); setStatus('已退出管理员模式，可使用授权码生成候选方。'); });
 
   // ================= 查方 · 查药 =================
-  var lkType = 'formula', lkSeq = 0;
+  var lkType = 'formula', lkSeq = 0, lkFacetsLoaded = false;
   function lkSetStatus(msg, err){ var n = $('lkStatus'); n.textContent = msg || ''; n.className = 'status' + (err ? ' err' : ''); }
   function lkFields(type){
-    if (type === 'herb') return [['药名','name'],['系统药名/别名','alias'],['性味','nature'],['性味来源','natureSrc'],['四气','qi'],['五味','flavor'],['药势方向','direction'],['升降浮沉结构','structure'],['21册药类','class21'],['法度归类','fadu'],['基础病机/主治','bingji'],['主治/药证表','indication'],['药证','yaozheng'],['代表方','repFormulas'],['量效','dose'],['配伍','pair'],['禁忌','contra'],['系统功效','sysEffect'],['系统经典注解','sysAnnotation'],['系统本经别录','sysClassic'],['系统药势','sysJingYe'],['系统问答','sysDiscourse'],['出处','ref']];
-    return [['方名','name'],['别名','aliases'],['来源','source'],['方阵','zhen'],['方证库方阵','fzZhen'],['药味数量','herbCount'],['组成','composition'],['使用指征','indication'],['病机','bingji'],['药证链','chain'],['禁忌','contra'],['煎法/药注','decoction'],['毒麻','toxic'],['方证出处','fzRef']];
+    if (type === 'herb') return [['药名','name'],['系统药名/别名','alias'],['性味','nature'],['性味来源','natureSrc'],['四气','qi'],['五味','flavor'],['药势','direction'],['升降浮沉结构','structure'],['21册药类','class21'],['法度归类','fadu'],['法度明细','faduDetail'],['功效','effect'],['经典经方注解','explain'],['本经别录','classicText'],['师徒问答','teacherQA'],['基础病机/主治','bingji'],['主治/药证表','indication'],['药证','yaozheng'],['代表方','repFormulas'],['量效','dose'],['配伍','pair'],['禁忌','contra'],['系统功效','sysEffect'],['系统经典注解','sysAnnotation'],['系统本经别录','sysClassic'],['系统药势','sysJingYe'],['系统问答','sysDiscourse'],['出处','ref']];
+    return [['方名','name'],['别名','aliases'],['来源','source'],['法度','fadu'],['法度明细','faduDetail'],['方阵','zhen'],['方证库方阵','fzZhen'],['方阵主药','fangzhenMain'],['药味数量','herbCount'],['组成（含剂量）','composition'],['使用指征','indication'],['病机','bingji'],['药证链','chain'],['禁忌','contra'],['煎法/药注','decoction'],['毒麻','toxic'],['条文原文','classicText'],['许师方注/讲解','explain'],['备注','notes'],['方证出处','fzRef'],['方阵出处','fangzhenRef']];
   }
   function lkQuickRender(){
     var box = $('lkQuick'); clearNode(box);
-    var qs = lkType === 'herb' ? ['桂枝','麻黄','桑白皮','丹皮','茯苓','甘草','干姜','附子'] : ['桂枝汤','小柴胡汤','千金苇茎汤','白头翁汤','大承气汤','外台茯苓饮','麻杏甘石汤','酸寒'];
+    var qs = lkType === 'herb' ? ['桂枝','麻黄','桑白皮','丹皮','茯苓','甘草','干姜','附子','寒 苦','温 辛'] : ['桂枝汤','小柴胡汤','小青龙汤','千金苇茎汤','白头翁汤','大承气汤','外台茯苓饮','酸寒法','小服饵法'];
     qs.forEach(function(q){ var b = el('button', '', q); b.type = 'button'; b.addEventListener('click', function(){ $('lkQ').value = q; lkRun(); }); box.appendChild(b); });
   }
   function lkSub(item, type){
-    return type === 'herb' ? [item.nature, item.fadu].filter(Boolean).join(' · ') : [item.zhen || item.fzZhen, item.source].filter(Boolean).join(' · ');
+    return type === 'herb' ? [item.qi, item.flavor, item.fadu].filter(Boolean).join(' · ') : [item.fadu, item.zhen || item.fzZhen, item.source].filter(Boolean).join(' · ');
   }
   function lkSummary(item, type){
-    var t = type === 'herb' ? (item.yaozheng || item.indication || item.sysEffect || '') : (item.indication || item.bingji || item.composition || '');
+    var t = type === 'herb' ? (item.explain || item.yaozheng || item.indication || item.effect || '') : (item.explain || item.indication || item.bingji || item.composition || '');
     return t.length > 150 ? t.slice(0, 150) + '…' : t;
+  }
+  function lkFillFacets(facets){
+    if (!facets || lkFacetsLoaded) return;
+    lkFacetsLoaded = true;
+    function fill(id, label, arr){
+      var sel = $(id); if (!sel) return;
+      (arr || []).forEach(function(x){
+        var o = document.createElement('option'); o.value = x.value; o.textContent = label + x.value + '（' + x.count + '）'; sel.appendChild(o);
+      });
+    }
+    fill('lkFadu', '法度 · ', facets.fadu);
+    fill('lkZhen', '方阵 · ', facets.zhen);
+    fill('lkQi', '', facets.qi);
+    fill('lkFlavor', '', facets.flavor);
   }
   function lkDetail(item, type){
     var box = el('div', 'lk-detail'); var seen = {};
@@ -950,13 +976,17 @@
     var q = $('lkQ').value.trim();
     var h = { 'Content-Type': 'application/json', 'X-Device-Id': deviceId };
     if (adminCred) h['X-Admin-Code'] = adminCred;
-    var o = { type: lkType, q: q, limit: 30 }; if (!adminCred) o.code = code;
+    var filters = {};
+    if (lkType === 'herb') { filters.qi = $('lkQi').value; filters.flavor = $('lkFlavor').value; }
+    else { filters.fadu = $('lkFadu').value; filters.zhen = $('lkZhen').value; filters.herb = $('lkHerb').value.trim(); }
+    var o = { type: lkType, q: q, filters: filters, limit: 30 }; if (!adminCred) o.code = code;
     var seq = ++lkSeq; lkSetStatus('正在查询…');
     fetch(API_BASE + '/api/lookup', { method: 'POST', headers: h, body: JSON.stringify(o) })
       .then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); })
       .then(function(res){
         if (seq !== lkSeq) return;
         if (!res.body || !res.body.ok) { lkSetStatus((res.body && res.body.error) || '查询失败', true); $('lkResults').classList.add('hidden'); return; }
+        if (res.body.facets) lkFillFacets(res.body.facets);
         lkSetStatus(''); lkRender(res.body);
         $('lkNote').textContent = res.body.note || '';
       })
@@ -967,18 +997,24 @@
     $('lkTabFormula').classList.toggle('active', lkType === 'formula');
     $('lkTabHerb').classList.toggle('active', lkType === 'herb');
     $('lkQ').placeholder = lkType === 'herb' ? '例如：桂枝、丹皮、桑白皮、便溏、酸寒' : '例如：桂枝汤、小柴胡、千金苇茎汤、白头翁汤、便溏';
+    $('lkFilterFormula').classList.toggle('hidden', lkType !== 'formula');
+    $('lkFilterHerb').classList.toggle('hidden', lkType !== 'herb');
     lkQuickRender();
-    if ($('lkQ').value.trim()) lkRun(); else { $('lkResults').classList.add('hidden'); $('lkNote').textContent = ''; lkSetStatus(''); }
+    lkRun();
   }
   function lkOpen(){
     if (!code && !adminCred) lkSetStatus('请先返回经方参考填写授权码（或以管理员口令进入）；查方查药只对授权的人开放。', true);
-    if (!$('lkQ').value.trim()) lkQuickRender();
+    else if ($('lkResults').classList.contains('hidden')) lkRun();
+    lkQuickRender();
     setTimeout(function(){ try { $('lkQ').focus(); } catch(e) {} }, 80);
   }
   $('lkTabFormula').addEventListener('click', function(){ lkSetType('formula'); });
   $('lkTabHerb').addEventListener('click', function(){ lkSetType('herb'); });
   $('lkGo').addEventListener('click', lkRun);
   $('lkQ').addEventListener('keydown', function(e){ if (e.key === 'Enter') lkRun(); });
+  $('lkFadu').addEventListener('change', lkRun); $('lkZhen').addEventListener('change', lkRun);
+  $('lkQi').addEventListener('change', lkRun); $('lkFlavor').addEventListener('change', lkRun);
+  $('lkHerb').addEventListener('keydown', function(e){ if (e.key === 'Enter') lkRun(); });
   $('topLookup').addEventListener('click', function(){ showView('lookup'); });
   $('tabLookupFoot').addEventListener('click', function(){ showView('lookup'); });
   $('lookupBack').addEventListener('click', function(){ showView('tool'); });
