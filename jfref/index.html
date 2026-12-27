@@ -1319,7 +1319,7 @@
     } else {
       lfAppend(box, lfKvSec('药性总览', [['性味', item.nature], ['性味来源', item.natureSrc], ['四气', item.qi], ['五味', item.flavor], ['药势', item.direction], ['升降浮沉结构', item.structure], ['21册药类', item.class21], ['法度归类', item.fadu], ['法度明细', item.faduDetail], ['功效', item.effect]]));
       lfAppend(box, lfSec('经方药解全文（原系统）', item.rawFangZhu || item.explain));
-      if (item.explain && item.rawFangZhu && item.rawFangZhu.indexOf(item.explain) < 0) lfAppend(box, lfSec('经典经方注解', item.explain));
+      // 经典经方注解已包含在「经方药解全文（原系统）」中，不重复展示
       lfAppend(box, lfSec('本经别录', item.classicText));
       lfAppend(box, lfSec('师徒问答', item.teacherQA));
       lfAppend(box, lfKvSec('药证 · 主治 · 症状索引', [['基础病机/主治', item.bingji], ['主治/药证表', item.indication], ['药证', item.yaozheng], ['症状/药证索引', (item.symptoms || []).join('、')], ['代表方', item.repFormulas]]));
