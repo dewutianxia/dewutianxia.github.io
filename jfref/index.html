@@ -378,6 +378,14 @@
   .lf-d-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
   .lf-d-chips span{font-size:13px;background:var(--chip);border:1px solid #dde8df;color:var(--chip-ink);border-radius:999px;padding:3px 9px}
 
+
+  /* v4.1 详情页排版修复：字段竖排占满整宽，不再左右分栏导致左侧大空白、右侧拥挤 */
+  .lf-d-kv{display:block;margin:0;padding:8px 0;border-top:1px dashed #eee6d7}
+  .lf-d-sec h3 + .lf-d-kv{border-top:0;padding-top:0}
+  .lf-d-kv .k{display:block;min-width:0;margin:0 0 2px}
+  .lf-d-kv .v{display:block;width:100%;flex:none;white-space:pre-wrap}
+  .lf-d-missing{font-size:12.5px;color:#9b917e;line-height:1.75;margin:8px 4px 0}
+
 </style>
 </head>
 <body>
@@ -1243,13 +1251,19 @@
     if (content == null || String(content).trim() === '') { sec.appendChild(el('div', 'lf-d-empty', '（原数据库未载此项）')); return sec; }
     var d = el('div', 'lf-d-text', String(content)); sec.appendChild(d); return sec;
   }
+  function lfAppend(box, sec){ if (sec) box.appendChild(sec); }
+  function lfSec(title, content){
+    if (content == null || String(content).trim() === '') return null;
+    var sec = el('div', 'lf-d-sec'); sec.appendChild(el('h3', '', title));
+    sec.appendChild(el('div', 'lf-d-text', String(content))); return sec;
+  }
   function lfKvSec(title, pairs){
     var sec = el('div', 'lf-d-sec'); sec.appendChild(el('h3', '', title)); var any = false;
     pairs.forEach(function(p){
       if (p[1] == null || String(p[1]).trim() === '') return; any = true;
       var row = el('div', 'lf-d-kv'); row.appendChild(el('span', 'k', p[0])); row.appendChild(el('span', 'v', String(p[1]).trim())); sec.appendChild(row);
     });
-    if (!any) sec.appendChild(el('div', 'lf-d-empty', '（原数据库未载此项）')); return sec;
+    return any ? sec : null;
   }
   function lfHeader(item, type){
     var head = el('div', 'card lf-d-head');
@@ -1262,47 +1276,63 @@
     if (tags.firstChild) head.appendChild(tags);
     return head;
   }
+  function lfMissingNote(type, item){
+    var miss = [];
+    if (type === 'formula') {
+      if (!(item.doseItems || []).length && !item.composition) miss.push('组成');
+      if (!item.classicText) miss.push('条文原文');
+      if (!(item.rawFangZhu || item.explain)) miss.push('许师方注/方解');
+    } else {
+      if (!(item.rawFangZhu || item.explain)) miss.push('经方药解');
+      if (!item.classicText) miss.push('本经别录');
+    }
+    return miss.length ? el('div', 'lf-d-missing', '原数据库未载：' + miss.join('、')) : null;
+  }
   function lfOpenDetail(item, type){
     lfPrevScroll = window.scrollY || document.documentElement.scrollTop || 0;
     $('lfMain').classList.add('hidden'); $('lfDetailPage').classList.remove('hidden');
     var box = $('lfDetailContent'); clearNode(box);
     box.appendChild(lfHeader(item, type));
+    var mn = lfMissingNote(type, item); if (mn) box.appendChild(mn);
     if (type === 'formula') {
-      // 组成剂量
       var sec = el('div', 'lf-d-sec'); sec.appendChild(el('h3', '', '组成（含剂量）'));
       if ((item.doseItems || []).length) {
         var g = el('div', 'lf-dose-grid');
         item.doseItems.forEach(function(x){ var d = el('div', 'lf-dose-item'); d.appendChild(el('span', 'n', x.name)); d.appendChild(el('span', 'q', x.num || '')); g.appendChild(d); });
         sec.appendChild(g);
         if (item.composition) sec.appendChild(el('div', 'lf-d-raw', '原组成条：' + item.composition));
+        box.appendChild(sec);
       } else if (item.composition) {
-        sec.appendChild(el('div', 'lf-d-text', item.composition));
-      } else sec.appendChild(el('div', 'lf-d-empty', '（原数据库未载此项）'));
-      box.appendChild(sec);
-      box.appendChild(lfSec('条文原文', item.classicText));
+        sec.appendChild(el('div', 'lf-d-text', item.composition)); box.appendChild(sec);
+      }
+      lfAppend(box, lfSec('条文原文', item.classicText));
       var fz = item.rawFangZhu || item.explain || '';
-      box.appendChild(lfSec('许师方注 / 方解（全文）', fz));
-      if (item.explain && fz && item.explain !== fz && fz.indexOf(item.explain) < 0) box.appendChild(lfSec('许师方注（整理版）', item.explain));
-      var zsec = lfKvSec('方证 · 使用指征与病机', [['使用指征', item.indication], ['病机', item.bingji], ['药证链', item.chain], ['禁忌', item.contra]]);
-      box.appendChild(zsec);
-      box.appendChild(lfKvSec('方阵与法度', [['法度', item.fadu], ['法度明细', item.faduDetail], ['方阵', item.zhen], ['方证库方阵', item.fzZhen], ['方阵主药', item.fangzhenMain], ['方阵依据', item.fangzhenBasis]]));
-      box.appendChild(lfKvSec('煎服 · 毒麻 · 备注', [['煎法/药注', item.decoction], ['毒麻', item.toxic], ['备注', item.notes]]));
-      box.appendChild(lfKvSec('出处与别名', [['别名', item.aliases], ['来源', item.source], ['方证出处', item.fzRef], ['方阵出处', item.fangzhenRef], ['系统方剂ID', item.systemId]]));
-      if ((item.herbs || []).length) {
+      lfAppend(box, lfSec('许师方注 / 方解（全文）', fz));
+      if (item.explain && fz && item.explain !== fz && fz.indexOf(item.explain) < 0) lfAppend(box, lfSec('许师方注（整理版）', item.explain));
+      lfAppend(box, lfKvSec('方证 · 使用指征与病机', [['使用指征', item.indication], ['病机', item.bingji], ['药证链', item.chain], ['禁忌', item.contra]]));
+      lfAppend(box, lfKvSec('方阵与法度', [['法度', item.fadu], ['法度明细', item.faduDetail], ['方阵', item.zhen], ['方证库方阵', item.fzZhen], ['方阵主药', item.fangzhenMain], ['方阵依据', item.fangzhenBasis]]));
+      lfAppend(box, lfKvSec('煎服 · 毒麻 · 备注', [['煎法/药注', item.decoction], ['毒麻', item.toxic], ['备注', item.notes]]));
+      lfAppend(box, lfKvSec('出处与别名', [['别名', item.aliases], ['来源', item.source], ['方证出处', item.fzRef], ['方阵出处', item.fangzhenRef], ['系统方剂ID', item.systemId]]));
+      if (!(item.doseItems || []).length && (item.herbs || []).length) {
         var hs = el('div', 'lf-d-sec'); hs.appendChild(el('h3', '', '逐味药')); var chips = el('div', 'lf-d-chips'); item.herbs.forEach(function(x){ chips.appendChild(el('span', '', x)); }); hs.appendChild(chips); box.appendChild(hs);
       }
     } else {
-      // 药物：药性总览
-      box.appendChild(lfKvSec('药性总览', [['性味', item.nature], ['性味来源', item.natureSrc], ['四气', item.qi], ['五味', item.flavor], ['药势', item.direction], ['升降浮沉结构', item.structure], ['21册药类', item.class21], ['法度归类', item.fadu], ['法度明细', item.faduDetail], ['功效', item.effect]]));
-      box.appendChild(lfSec('经方药解全文（原系统）', item.rawFangZhu || item.explain));
-      if (item.explain && item.rawFangZhu && item.rawFangZhu.indexOf(item.explain) < 0) box.appendChild(lfSec('经典经方注解', item.explain));
-      box.appendChild(lfSec('本经别录', item.classicText));
-      box.appendChild(lfSec('师徒问答', item.teacherQA));
-      box.appendChild(lfKvSec('药证 · 主治 · 症状索引', [['基础病机/主治', item.bingji], ['主治/药证表', item.indication], ['药证', item.yaozheng], ['症状/药证索引', (item.symptoms || []).join('、')], ['代表方', item.repFormulas]]));
-      box.appendChild(lfKvSec('量效 · 配伍 · 禁忌', [['量效', item.dose], ['配伍', item.pair], ['禁忌', item.contra]]));
-      box.appendChild(lfKvSec('系统资料', [['系统功效', item.sysEffect], ['系统经典注解', item.sysAnnotation], ['系统本经别录', item.sysClassic], ['系统药势', item.sysJingYe], ['系统问答', item.sysDiscourse], ['出处', item.ref], ['别名', item.alias], ['系统药解ID', item.systemId]]));
+      lfAppend(box, lfKvSec('药性总览', [['性味', item.nature], ['性味来源', item.natureSrc], ['四气', item.qi], ['五味', item.flavor], ['药势', item.direction], ['升降浮沉结构', item.structure], ['21册药类', item.class21], ['法度归类', item.fadu], ['法度明细', item.faduDetail], ['功效', item.effect]]));
+      lfAppend(box, lfSec('经方药解全文（原系统）', item.rawFangZhu || item.explain));
+      if (item.explain && item.rawFangZhu && item.rawFangZhu.indexOf(item.explain) < 0) lfAppend(box, lfSec('经典经方注解', item.explain));
+      lfAppend(box, lfSec('本经别录', item.classicText));
+      lfAppend(box, lfSec('师徒问答', item.teacherQA));
+      lfAppend(box, lfKvSec('药证 · 主治 · 症状索引', [['基础病机/主治', item.bingji], ['主治/药证表', item.indication], ['药证', item.yaozheng], ['症状/药证索引', (item.symptoms || []).join('、')], ['代表方', item.repFormulas]]));
+      lfAppend(box, lfKvSec('量效 · 配伍 · 禁忌', [['量效', item.dose], ['配伍', item.pair], ['禁忌', item.contra]]));
+      // 系统资料里与上文重复的经典注解/本经/药势/问答不再重复展示，只保留额外信息与出处
+      var shown = [item.rawFangZhu, item.explain, item.classicText, item.teacherQA, item.effect, item.direction, item.fadu, item.bingji, item.indication, item.yaozheng, item.dose, item.pair, item.contra].filter(Boolean).map(function(x){ return String(x).trim(); });
+      function dup(v){ if (!v) return true; v = String(v).trim(); if (!v) return true; return shown.some(function(t){ return t.indexOf(v) >= 0 || v.indexOf(t) >= 0; }); }
+      var sysPairs = [];
+      [['系统功效', item.sysEffect], ['系统经典注解', item.sysAnnotation], ['系统本经别录', item.sysClassic], ['系统药势', item.sysJingYe], ['系统问答', item.sysDiscourse]].forEach(function(p){ if (p[1] && !dup(p[1])) sysPairs.push(p); });
+      sysPairs.push(['出处', item.ref], ['别名', item.alias], ['系统药解ID', item.systemId]);
+      lfAppend(box, lfKvSec(sysPairs.length > 3 ? '出处与补充资料' : '出处与系统信息', sysPairs));
     }
-    var note = el('div', 'lf-note', '以上内容来自本地经方系统知识库整理，仅供学习参考，不是处方，也不能替代医生辨证。'); box.appendChild(note);
+    box.appendChild(el('div', 'lf-note', '以上内容来自本地经方系统知识库整理，仅供学习参考，不是处方，也不能替代医生辨证。'));
     window.scrollTo(0, 0);
   }
   function lfCloseDetail(){
