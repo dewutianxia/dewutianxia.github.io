@@ -39,6 +39,39 @@
     letter-spacing:.14em;color:var(--gold-soft);border:1px solid rgba(173,138,86,.55);
     border-radius:7px;padding:5px 7px;margin-top:5px;background:rgba(255,253,248,.65);
   }
+  .masthead-right{display:flex;flex-direction:column;align-items:flex-end;gap:9px;flex:none}
+  .lookup-switch{
+    background:rgba(255,253,248,.82);border:1px solid rgba(173,138,86,.55);border-radius:999px;
+    padding:6px 11px;font:inherit;font-size:11.5px;color:var(--jade);letter-spacing:.08em;cursor:pointer;white-space:nowrap;
+  }
+  .lookup-switch:active{transform:translateY(1px)}
+  .lookup-tabs{display:flex;gap:8px;margin:14px 0 10px}
+  .lk-tab{flex:1;border:1px solid var(--line);background:#fbf8f1;color:var(--muted);border-radius:12px;padding:10px 8px;font:inherit;font-size:13.5px;letter-spacing:.08em;cursor:pointer}
+  .lk-tab.active{background:var(--jade);border-color:var(--jade);color:#fffdf8;box-shadow:0 6px 14px rgba(23,59,52,.15)}
+  .lookup-searchrow{display:flex;gap:8px;align-items:stretch}
+  .lookup-searchrow input{flex:1;min-width:0}
+  .lk-go{flex:none;border:0;border-radius:13px;padding:0 18px;background:linear-gradient(135deg,#24574b,#173b34);color:#fffdf8;font:inherit;font-size:14px;font-weight:600;letter-spacing:.12em;cursor:pointer}
+  .lk-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+  .lk-quick button{background:#f6f2e9;border:1px solid #ede5d6;border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;color:#6f6a5e;cursor:pointer}
+  .lk-quick button:active{background:var(--chip);color:var(--chip-ink)}
+  #viewLookup{max-width:680px;margin:0 auto}
+  .lk-res-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px}
+  .lk-res-head h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:17px;margin:0;color:var(--ink);letter-spacing:.04em}
+  .lk-res-head span{font-size:11.5px;color:var(--muted)}
+  .lk-item{border-top:1px solid #f0eadf;padding:12px 0 4px;cursor:pointer}
+  .lk-item:first-of-type{border-top:0;padding-top:4px}
+  .lk-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .lk-item-name{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:17px;font-weight:700;color:var(--ink);letter-spacing:.02em;line-height:1.45}
+  .lk-item-sub{font-size:11.5px;color:#8c7a5c;margin-top:3px;line-height:1.6}
+  .lk-item-sum{font-size:12.5px;color:#5d665f;line-height:1.7;margin-top:5px}
+  .lk-toggle{flex:none;font-size:11px;color:#a39c8e;letter-spacing:.04em;padding-top:4px;white-space:nowrap}
+  .lk-detail{display:none;border-left:2px solid #e8e0d1;margin:9px 0 6px;padding:2px 0 2px 11px}
+  .lk-item.open .lk-detail{display:block}
+  .lk-item.open .lk-summary{display:none}
+  .lk-kv{font-size:12.5px;line-height:1.75;margin:5px 0;color:#4c5650;word-break:break-word}
+  .lk-kv .k{font-weight:600;color:#8e938b;font-size:11.5px;letter-spacing:.04em;margin-right:5px}
+  .lk-herbs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+  .lk-herbs span{font-size:11.5px;background:var(--chip);border:1px solid #dde8df;color:var(--chip-ink);border-radius:999px;padding:2px 8px}
   .subtle-link{
     background:none;border:0;color:#a49d90;font:inherit;font-size:11.5px;letter-spacing:.1em;
     cursor:pointer;padding:6px 2px;text-decoration:none;opacity:.85;
@@ -208,7 +241,10 @@
         <h1>经方参考</h1>
         <div class="sub">个人学习参考 · 非诊断 · 非处方</div>
       </div>
-      <span class="seal">私藏</span>
+      <div class="masthead-right">
+        <span class="seal">私藏</span>
+        <button id="topLookup" class="lookup-switch" type="button">查方 · 查药</button>
+      </div>
     </div>
   </header>
 
@@ -249,7 +285,32 @@
     <footer id="toolFooter">
       本页与公开问诊页、病历库不互通，不读取也不写入问诊数据。候选方来自既往医案的相似病案检索与规则/方名模型融合，仅供个人学习整理思路。
     </footer>
-    <div class="footbar"><button id="tabTeacher" class="subtle-link" type="button">教师医案</button><span style="color:#c9c0ae"> · </span><button id="tabAdmin" class="subtle-link" type="button">授权管理</button></div>
+    <div class="footbar"><button id="tabLookupFoot" class="subtle-link" type="button">查方查药</button><span style="color:#c9c0ae"> · </span><button id="tabTeacher" class="subtle-link" type="button">教师医案</button><span style="color:#c9c0ae"> · </span><button id="tabAdmin" class="subtle-link" type="button">授权管理</button></div>
+  </div>
+
+  <!-- ================= 查方 · 查药 ================= -->
+  <div id="viewLookup" class="hidden">
+    <div class="adminback"><button id="lookupBack" class="subtle-link" type="button">← 返回经方参考</button></div>
+    <div class="card lookup-head">
+      <div class="eyebrow">FORMULA &amp; HERB ATLAS</div>
+      <h2 style="font-family:'Songti SC','STSong','Noto Serif SC',serif;font-size:22px;margin:4px 0 2px;letter-spacing:.06em">查方 · 查药</h2>
+      <div class="hint">方库、方证、药性、药证都在这里。输入方名、药名、组成、症状、病机或功效关键词即可检索；点结果可展开全部内容。仅供学习参考，不是处方。</div>
+      <div class="lookup-tabs">
+        <button id="lkTabFormula" class="lk-tab active" type="button">查方剂</button>
+        <button id="lkTabHerb" class="lk-tab" type="button">查药物</button>
+      </div>
+      <div class="lookup-searchrow">
+        <input id="lkQ" type="text" autocomplete="off" placeholder="例如：桂枝汤、小柴胡、千金苇茎汤、白头翁汤">
+        <button id="lkGo" class="lk-go" type="button">查询</button>
+      </div>
+      <div id="lkQuick" class="lk-quick"></div>
+      <div id="lkStatus" class="status"></div>
+    </div>
+    <div id="lkResults" class="card hidden">
+      <div class="lk-res-head"><h2 id="lkResTitle">查询结果</h2><span id="lkResCount"></span></div>
+      <div id="lkList"></div>
+    </div>
+    <div id="lkNote" class="hint" style="text-align:center"></div>
   </div>
 
   <!-- ================= 教师医案 ================= -->
@@ -397,10 +458,11 @@
     var k0 = '';
     try { k0 = decodeURIComponent(km[1]).trim().toUpperCase(); } catch(e) {}
     if (/^JF[A-Z0-9]{6,}$/.test(k0)) setSaved(KEY_CODE, k0);
-    try { history.replaceState(null, '', location.pathname + (initialHash === '#admin' ? '#admin' : (initialHash === '#teacher' ? '#teacher' : ''))); } catch(e) {}
+    try { history.replaceState(null, '', location.pathname + (initialHash === '#admin' ? '#admin' : (initialHash === '#teacher' ? '#teacher' : (initialHash === '#lookup' ? '#lookup' : '')))); } catch(e) {}
   }
   var wantAdmin = initialHash === '#admin' || /[?&]admin=1(?:&|$)/.test(initialSearch);
   var wantTeacher = initialHash === '#teacher' || /[?&]teacher=1(?:&|$)/.test(initialSearch);
+  var wantLookup = initialHash === '#lookup' || /[?&]lookup=1(?:&|$)/.test(initialSearch);
 
   var code = getSaved(KEY_CODE) || '';
   var adminCred = getSaved(KEY_ADMIN) || '';
@@ -822,6 +884,105 @@
   $('adminLogout').addEventListener('click', logoutAdmin);
   $('exitAdminFromTool').addEventListener('click', function(){ logoutAdmin(); setStatus('已退出管理员模式，可使用授权码生成候选方。'); });
 
+  // ================= 查方 · 查药 =================
+  var lkType = 'formula', lkSeq = 0;
+  function lkSetStatus(msg, err){ var n = $('lkStatus'); n.textContent = msg || ''; n.className = 'status' + (err ? ' err' : ''); }
+  function lkFields(type){
+    if (type === 'herb') return [['药名','name'],['系统药名/别名','alias'],['性味','nature'],['性味来源','natureSrc'],['四气','qi'],['五味','flavor'],['药势方向','direction'],['升降浮沉结构','structure'],['21册药类','class21'],['法度归类','fadu'],['基础病机/主治','bingji'],['主治/药证表','indication'],['药证','yaozheng'],['代表方','repFormulas'],['量效','dose'],['配伍','pair'],['禁忌','contra'],['系统功效','sysEffect'],['系统经典注解','sysAnnotation'],['系统本经别录','sysClassic'],['系统药势','sysJingYe'],['系统问答','sysDiscourse'],['出处','ref']];
+    return [['方名','name'],['别名','aliases'],['来源','source'],['方阵','zhen'],['方证库方阵','fzZhen'],['药味数量','herbCount'],['组成','composition'],['使用指征','indication'],['病机','bingji'],['药证链','chain'],['禁忌','contra'],['煎法/药注','decoction'],['毒麻','toxic'],['方证出处','fzRef']];
+  }
+  function lkQuickRender(){
+    var box = $('lkQuick'); clearNode(box);
+    var qs = lkType === 'herb' ? ['桂枝','麻黄','桑白皮','丹皮','茯苓','甘草','干姜','附子'] : ['桂枝汤','小柴胡汤','千金苇茎汤','白头翁汤','大承气汤','外台茯苓饮','麻杏甘石汤','酸寒'];
+    qs.forEach(function(q){ var b = el('button', '', q); b.type = 'button'; b.addEventListener('click', function(){ $('lkQ').value = q; lkRun(); }); box.appendChild(b); });
+  }
+  function lkSub(item, type){
+    return type === 'herb' ? [item.nature, item.fadu].filter(Boolean).join(' · ') : [item.zhen || item.fzZhen, item.source].filter(Boolean).join(' · ');
+  }
+  function lkSummary(item, type){
+    var t = type === 'herb' ? (item.yaozheng || item.indication || item.sysEffect || '') : (item.indication || item.bingji || item.composition || '');
+    return t.length > 150 ? t.slice(0, 150) + '…' : t;
+  }
+  function lkDetail(item, type){
+    var box = el('div', 'lk-detail'); var seen = {};
+    lkFields(type).forEach(function(pair){
+      var v = item[pair[1]]; if (v == null || v === '') return;
+      v = String(v).trim(); if (!v || seen[pair[1]] || seen[v]) return; seen[pair[1]] = 1; seen[v] = 1;
+      var row = el('div', 'lk-kv'); row.appendChild(el('span', 'k', pair[0])); row.appendChild(el('span', '', v)); box.appendChild(row);
+    });
+    if (type === 'formula' && (item.herbs || []).length) {
+      var hb = el('div', 'lk-kv'); hb.appendChild(el('span', 'k', '逐味药')); box.appendChild(hb);
+      var chips = el('div', 'lk-herbs'); item.herbs.forEach(function(h){ chips.appendChild(el('span', '', h)); }); box.appendChild(chips);
+    }
+    if (type === 'herb' && (item.symptoms || []).length) {
+      var sb = el('div', 'lk-kv'); sb.appendChild(el('span', 'k', '症状/药证索引')); sb.appendChild(el('span', '', item.symptoms.join('、'))); box.appendChild(sb);
+    }
+    return box;
+  }
+  function lkRender(res){
+    var list = $('lkList'); clearNode(list);
+    var items = (res && res.items) || [];
+    $('lkResults').classList.remove('hidden');
+    $('lkResTitle').textContent = (lkType === 'herb' ? '药物' : '方剂') + '结果' + (res && res.q ? '：「' + res.q + '」' : '');
+    $('lkResCount').textContent = res ? ('命中 ' + (res.total || 0) + ' 条' + ((res.total || 0) > items.length ? '，显示前 ' + items.length + ' 条' : '')) : '';
+    if (!items.length) { list.appendChild(el('div', 'empty', '没有找到。可换一个更短的关键词，或切到“查药物/查方剂”再试。')); return; }
+    items.forEach(function(item){
+      var wrap = el('div', 'lk-item');
+      var head = el('div', 'lk-item-head');
+      var left = el('div');
+      left.appendChild(el('div', 'lk-item-name', item.name || '—'));
+      var sub = lkSub(item, lkType); if (sub) left.appendChild(el('div', 'lk-item-sub', sub));
+      head.appendChild(left);
+      var tg = el('div', 'lk-toggle', '展开'); head.appendChild(tg);
+      wrap.appendChild(head);
+      var sum = lkSummary(item, lkType);
+      if (sum) { var sb = el('div', 'summary-wrap lk-item-sum'); sb.textContent = sum; wrap.appendChild(sb); }
+      wrap.appendChild(lkDetail(item, lkType));
+      wrap.addEventListener('click', function(){
+        var open = wrap.classList.toggle('open'); tg.textContent = open ? '收起' : '展开';
+        if (open) wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+      list.appendChild(wrap);
+    });
+  }
+  function lkRun(){
+    if (!code && !adminCred) { lkSetStatus('请先返回经方参考填写授权码（或以管理员口令进入）；查方查药只对授权的人开放。', true); $('lkResults').classList.add('hidden'); return; }
+    var q = $('lkQ').value.trim();
+    var h = { 'Content-Type': 'application/json', 'X-Device-Id': deviceId };
+    if (adminCred) h['X-Admin-Code'] = adminCred;
+    var o = { type: lkType, q: q, limit: 30 }; if (!adminCred) o.code = code;
+    var seq = ++lkSeq; lkSetStatus('正在查询…');
+    fetch(API_BASE + '/api/lookup', { method: 'POST', headers: h, body: JSON.stringify(o) })
+      .then(function(r){ return r.json().then(function(j){ return { status: r.status, body: j }; }); })
+      .then(function(res){
+        if (seq !== lkSeq) return;
+        if (!res.body || !res.body.ok) { lkSetStatus((res.body && res.body.error) || '查询失败', true); $('lkResults').classList.add('hidden'); return; }
+        lkSetStatus(''); lkRender(res.body);
+        $('lkNote').textContent = res.body.note || '';
+      })
+      .catch(function(){ if (seq === lkSeq) { lkSetStatus('网络错误，请稍后再试', true); } });
+  }
+  function lkSetType(t){
+    lkType = t === 'herb' ? 'herb' : 'formula';
+    $('lkTabFormula').classList.toggle('active', lkType === 'formula');
+    $('lkTabHerb').classList.toggle('active', lkType === 'herb');
+    $('lkQ').placeholder = lkType === 'herb' ? '例如：桂枝、丹皮、桑白皮、便溏、酸寒' : '例如：桂枝汤、小柴胡、千金苇茎汤、白头翁汤、便溏';
+    lkQuickRender();
+    if ($('lkQ').value.trim()) lkRun(); else { $('lkResults').classList.add('hidden'); $('lkNote').textContent = ''; lkSetStatus(''); }
+  }
+  function lkOpen(){
+    if (!code && !adminCred) lkSetStatus('请先返回经方参考填写授权码（或以管理员口令进入）；查方查药只对授权的人开放。', true);
+    if (!$('lkQ').value.trim()) lkQuickRender();
+    setTimeout(function(){ try { $('lkQ').focus(); } catch(e) {} }, 80);
+  }
+  $('lkTabFormula').addEventListener('click', function(){ lkSetType('formula'); });
+  $('lkTabHerb').addEventListener('click', function(){ lkSetType('herb'); });
+  $('lkGo').addEventListener('click', lkRun);
+  $('lkQ').addEventListener('keydown', function(e){ if (e.key === 'Enter') lkRun(); });
+  $('topLookup').addEventListener('click', function(){ showView('lookup'); });
+  $('tabLookupFoot').addEventListener('click', function(){ showView('lookup'); });
+  $('lookupBack').addEventListener('click', function(){ showView('tool'); });
+
   // ================= 教师医案 =================
   var tcCases = [], tcCurrent = null, tcModel = null, tcAnswer = null;
   function tcPost(path, extra){
@@ -1010,22 +1171,25 @@
   $('tcResetBtn').addEventListener('click', tcReset);
 
   // ================= 视图切换 =================
-  var viewTool = $('viewTool'), viewAdmin = $('viewAdmin'), viewTeacher = $('viewTeacher'), tabTool = $('tabTool'), tabAdmin = $('tabAdmin'), tabTeacher = $('tabTeacher'), toolFooter = $('toolFooter');
+  var viewTool = $('viewTool'), viewAdmin = $('viewAdmin'), viewTeacher = $('viewTeacher'), viewLookup = $('viewLookup'), tabTool = $('tabTool'), tabAdmin = $('tabAdmin'), tabTeacher = $('tabTeacher'), toolFooter = $('toolFooter');
   function showView(v){
     var isAdmin = v === 'admin';
     var isTeacher = v === 'teacher';
+    var isLookup = v === 'lookup';
     viewAdmin.classList.toggle('hidden', !isAdmin);
     viewTeacher.classList.toggle('hidden', !isTeacher);
-    viewTool.classList.toggle('hidden', isAdmin || isTeacher);
-    toolFooter.classList.toggle('hidden', isAdmin || isTeacher);
+    viewLookup.classList.toggle('hidden', !isLookup);
+    viewTool.classList.toggle('hidden', isAdmin || isTeacher || isLookup);
+    toolFooter.classList.toggle('hidden', isAdmin || isTeacher || isLookup);
     tabAdmin.classList.toggle('active', isAdmin);
     tabTool.classList.toggle('active', v === 'tool');
-    try { history.replaceState(null, '', location.pathname + (isAdmin ? '#admin' : (isTeacher ? '#teacher' : ''))); } catch(e) {}
+    try { history.replaceState(null, '', location.pathname + (isAdmin ? '#admin' : (isTeacher ? '#teacher' : (isLookup ? '#lookup' : '')))); } catch(e) {}
     if (isAdmin) {
       if (adminCred) { if (adminMain.style.display === 'none') { verifyAdminCred(true); } }
       else { adminLoginCard.style.display = 'block'; adminMain.style.display = 'none'; }
     }
     if (isTeacher) tcLoadCases();
+    if (isLookup) lkOpen();
   }
   tabTool.addEventListener('click', function(){ showView('tool'); });
   tabAdmin.addEventListener('click', function(){ showView('admin'); });
@@ -1034,7 +1198,7 @@
 
   // ================= 初始化 =================
   refreshToolAuthUI();
-  showView(wantAdmin ? 'admin' : (wantTeacher ? 'teacher' : 'tool'));
+  showView(wantAdmin ? 'admin' : (wantTeacher ? 'teacher' : (wantLookup ? 'lookup' : 'tool')));
   if (adminCred) {
     verifyAdminCred(wantAdmin).then(function(ok){
       if (ok) { if ($('adminLoginStatus').textContent === '已退出管理员') setAdminLoginStatus(''); }
