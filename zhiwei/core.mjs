@@ -1,15 +1,16 @@
-export const types=['入院记录','首次病程记录','日常病程记录','主治医师查房记录','主任医师查房记录','出院记录','交班记录']
+export const types=['入院记录','首次病程记录','日常病程记录','主治医师查房记录','主任医师查房记录','出院记录','交班记录','ICU 日常病程','ICU 交班记录']
 const exam=['体格及专科检查','中医四诊','辅助检查']
 const dx=['中医病名','证候诊断','西医诊断']
 const plans=['治法与方药','西医诊疗计划']
 const course=['病情变化',...exam,'重症支持及出入量','病情分析及辨证变化','诊断修正情况']
 const rounds=[...course,'查房医师','查房意见',...plans]
+const icuFields=['重点问题','本班变化','生命体征','呼吸支持','循环与灌注','血气与电解质','肾脏与出入量','神经与镇痛镇静','感染与抗菌药','营养与代谢','管路与皮肤','中医四诊','辅助检查','评估与计划','交班事项','风险与预案']
 export const sections=[
  ['主诉','现病史','既往史及过敏史','个人史、婚育史及家族史',...exam,...dx],
  ['病例特点',...exam,...dx,'中医辨病辨证依据','西医诊断依据','中西医鉴别诊断',...plans],
  [...course,...plans],rounds,rounds,
  ['入院情况','入院诊断','诊疗经过','辅助检查','出院情况','出院诊断','出院医嘱'],
- ['目前情况','诊疗经过',...exam,'重症支持及出入量','交班事项']
+ ['目前情况','诊疗经过',...exam,'重症支持及出入量','交班事项'],icuFields,icuFields
 ]
 export const uid=()=>crypto.randomUUID()
 export function stamp(d=new Date()){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
@@ -75,11 +76,13 @@ export function compose(type,input){
      else if(/^(?:入院后|患者于|现病史)/.test(s)&&type===0)k='现病史'
      else if(/^(?:今日|今天|今晨|昨夜|目前)/.test(s)&&type>=2&&type<=4)k='病情变化'
    }
+   if(type>=7&&!labels.includes(k))k="补充记录"
    add(k,s)
  }
  return {parts,pending:[...new Set(pending)]}
 }
 export function missing(doc){
+ if(doc.type>=7)return [...new Set(doc.pending||[])]
  const has=k=>doc.parts.some(p=>p.k===k&&p.v.trim())
  const s=doc.parts.filter(p=>p.k==='中医四诊').map(p=>p.v).join('')
  return [...new Set([...(doc.pending||[]),...(!/[舌苔]/.test(s)&&doc.type!==5?['舌象未单列']:[]),...(!s.includes('脉')&&doc.type!==5&&!doc.pending.some(p=>p.includes('脉'))?['脉象未单列']:[]), ...([3,4].includes(doc.type)&&!has('查房意见')?['查房意见未提供']:[])])]

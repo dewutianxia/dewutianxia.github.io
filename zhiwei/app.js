@@ -1,8 +1,9 @@
-import * as account from './account.mjs'
+import * as icu from './icu.mjs?v=5'
+import * as account from './account.mjs?v=5'
 import {numericView} from './verify.mjs'
 
-import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs'
-import * as vault from './storage.mjs'
+import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs?v=5'
+import * as vault from './storage.mjs?v=5'
 const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replace(/[<>&'"]/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[ch]))
 const icons={
@@ -25,7 +26,7 @@ const tag=(s,cls='')=>'<span class="badge '+cls+'">'+esc(s)+'</span>'
 const field=(l,id,v='',t='text',attr='')=>'<label>'+l+'<input autocomplete="off" type="'+t+'" id="'+id+'" value="'+esc(v)+'" '+attr+'></label>'
 const area=(id,v,ph,rows=4)=>'<textarea id="'+id+'" aria-label="'+esc(ph)+'" autocomplete="off" spellcheck="false" rows="'+rows+'" placeholder="'+esc(ph)+'">'+esc(v)+'</textarea>'
 const empty=(s,act='')=>'<div class="empty">'+icon('folder')+'<p>'+s+'</p>'+act+'</div>'
-let closing=false
+let closing=false,todoOnly=false
 let cases=[],page='home',selected='',filter='all',query='',detail=false,volatile=false,ready=false,tm,cleanup,dirty=false,saved=Promise.resolve()
 const sheet=$('sheet'),app=$('app'),dialog=$('question'),small=matchMedia('(max-width:830px)')
 function toast(text){
@@ -108,36 +109,162 @@ function titleOf(c){return (c.bed?c.bed+' 床 · ':'')+c.name}
 function day(c){const n=dayNum(c.end||stamp(),c.start);return c.end?'住院 '+n+' 天':'住院第 '+n+' 天'}
 const pendingCount=c=>c.notes.filter(n=>!n.done).length
 const byTime=(a,b)=>b.time.localeCompare(a.time)
+const icuRows=icu.order
+const icuDate=s=>display(s).slice(5)
+const icuStats=[['map','MAP','mmHg'],['spo','SpO₂','%'],['fio','FiO₂','%'],['lac','乳酸','mmol/L']]
+function icuMini(c){
+ const r=icu.current(c),num=icu.openItems(c).length
+ if(!r)return ''
+ const v=r.v
+ return '<button class="icuMini" data-a="select"><span class="row"><small>'+esc(icuDate(r.time))+' · '+esc(r.shift)+'</small>'+(num?tag(num+' 待交接','amber'):'')+'</span>'+
+ '<span class="icuChips">'+[v.airway,v.mode,v.fio?'FiO₂ '+v.fio+'%':'',v.peep?'PEEP '+v.peep:'',v.pressors?'有泵速记录':'',v.renal?'肾脏记录':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</span>'+
+ '<span class="icuVitals">'+[['HR',v.hr],['MAP',v.map],['SpO₂',v.spo?v.spo+'%':''],['净平衡',icu.balance(v)]].map(([k,v])=>'<span><small>'+k+'</small><strong>'+esc(v||'—')+'</strong></span>').join('')+'</span></button>'
+}
+const icuAction=(action,caption,id,cls='')=>'<button class="'+cls+'" data-a="'+action+'" data-id="'+esc(id)+'">'+caption+'</button>'
+function icuSummary(c){
+ const r=icu.current(c),tasks=icu.openItems(c),rows=icuRows(c),v=r?.v||{}
+ if(!r)return c.end?'':'<div class="icuStart">点“记一班”录入首次 ICU 观察，逐班查看变化和交接事项。</div>'
+ const keypoints=[['重点问题',v.issues],['过敏与限制',v.allergy],['本班变化',v.events],['循环支持',v.pressors],['风险与预案',v.risk]].filter(x=>x[1])
+ return '<section class="icuSummary"><div class="row"><h3>最近一班</h3>'+icuAction('viewShift',esc(icuDate(r.time))+' · '+esc(r.shift)+' ›',r.id,'text')+'</div>'+
+ (keypoints.length?'<dl>'+keypoints.map(([k,val])=>'<div><dt>'+k+'</dt><dd>'+esc(val)+'</dd></div>').join('')+'</dl>':'')+
+ '<div class="icuChips">'+[v.airway,v.mode,v.fio?'FiO₂ '+v.fio+'%':'',v.peep?'PEEP '+v.peep+' cmH₂O':'',v.vt?'VT '+v.vt+' mL':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>'+
+ '<div class="icuTrend"><div class="row"><h3>观察对照</h3><small>最近 '+Math.min(rows.length,5)+' 条 · 新到旧</small></div><div class="icuScroll"><table><thead><tr><th>记录时间</th>'+icuStats.map(([,k,u])=>'<th>'+k+'<small>'+u+'</small></th>').join('')+'<th>HR<small>次/min</small></th></tr></thead><tbody>'+
+ rows.slice(0,5).map(x=>'<tr><td>'+icuAction('viewShift',esc(icuDate(x.time)),x.id,'text')+'</td>'+[...icuStats,['hr']].map(([k])=>'<td>'+esc(x.v[k]||'—')+(k==='lac'&&x.v.lac?'<small>'+esc(x.v.source)+' '+esc(icuDate(x.v.gasTime))+'</small>':'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><small>— 表示本条未录入 · 乳酸下方为标本与采样时间</small></div>'+
+ (v.from?'<div class="icuBalance"><div class="row"><b>出入量</b><small>'+esc(icuDate(v.from))+' 至 '+esc(icuDate(r.time))+'</small></div><div class="icuVitals">'+[['入量',v.inVol],['出量',v.outVol],['其中尿量',v.urine],['净平衡',icu.balance(v).replace(' mL','')]].map(([k,val])=>'<span><small>'+k+' mL</small><strong>'+esc(val||'—')+'</strong></span>').join('')+'</div></div>':'')+
+ '<div class="icuTasks"><div class="row"><h3>未完成交接</h3>'+tag(tasks.length+' 项',tasks.length?'amber':'neutral')+'</div>'+
+ (tasks.map(t=>'<div class="icuTask"><div class="fill">'+esc(t.text)+'<small>'+esc(icuDate(t.time))+' 录入</small></div>'+(c.end?'':icuAction('completeTask','完成',t.id,'subtle'))+'</div>').join('')||'<small>暂无未完成事项</small>')+
+ '</div>'+(c.end?'':'<label class="icuRange">文书取材范围<select id="icuRange"><option value="0">最近一条记录</option>'+[8,12,24].map(h=>'<option value="'+h+'">前 '+h+' 小时 · '+icu.during(c,r,h).length+' 条</option>').join('')+'</select></label><div class="tools">'+icuAction('daily','生成 ICU 病程',r.id,'subtle')+icuAction('handoff','生成交班草稿',r.id,'primary')+'</div><small>截至最近记录时间，分时列出各条内容。另附当前所有未完成交接，不累计出入量。</small>')+'</section>'
+}
+function icuTimelineItem(x){
+ const s=[x.v.events||x.v.issues,x.v.airway,icu.balance(x.v)?'净平衡 '+icu.balance(x.v):'',x.tasks.length?x.tasks.filter(t=>!t.doneAt).length+' / '+x.tasks.length+' 项待交接':''].filter(Boolean).join(' · ')
+ return '<div class="entry"><div class="glyph">'+icon('check')+'</div><div class="fill"><button class="hit" data-a="viewShift" data-id="'+x.id+'"><span class="row"><b>ICU · '+esc(x.shift)+'记录</b><time>'+esc(x.time.slice(11))+'</time></span><span class="summary">'+esc(s||'查看观察数据')+'</span></button></div></div>'
+}
+function showShift(c,r){
+ if(!r)return
+ const readonly=!!c.end
+ let html='<div class="icuRead"><h3>'+esc(display(r.time))+' · '+esc(r.shift)+'</h3>'
+ for(const [k] of icu.groups){
+   const text=icu.block(r,k)
+   if(text)html+='<div><b>'+esc(k)+'</b><pre>'+esc(text)+'</pre></div>'
+ }
+ html+='</div>'
+ if(r.tasks.length)html+='<div><h3>本条交接事项</h3>'+r.tasks.map(t=>'<div class="icuTask"><div class="fill">'+esc(t.text)+'<small>'+esc(t.doneAt?display(t.doneAt)+' 完成':'待交接')+'</small></div>'+(readonly?'':btn('toggle',t.doneAt?'重开':'完成','','subtle','task'+t.id))+'</div>').join('')+'</div>'
+ open('ICU 观察记录',html,readonly?'':btn('edit','编辑本条','pen','','editShift')+btn('add','记一班','plus','primary','newShift'),titleOf(c))
+ if(!readonly){
+   $('editShift').onclick=()=>editShift(c,r)
+   $('newShift').onclick=()=>editShift(c)
+   r.tasks.forEach(t=>$('task'+t.id).onclick=()=>toggleTask(c,t.id,true))
+ }
+}
+async function toggleTask(c,id,reopen=false){
+ if(c.end)return
+ const r=c.icu.find(x=>x.tasks.some(t=>t.id===id)),t=r?.tasks.find(x=>x.id===id)
+ if(!t||!await ask(t.doneAt?'重新交接这件事？':'确认已完成？',t.text,t.doneAt?'重新打开':'完成'))return
+ t.doneAt=t.doneAt?'':stamp()
+ await changed(t.doneAt?'已完成，可在原记录中重开':'已回到未完成交接')
+ if(reopen)showShift(c,r)
+}
+function editShift(c,old){
+ if(c.end)return
+ const shift=old?.shift||'随记',time=old?.time||stamp()
+ const v=old?.v||{}
+ function control([k,label,u]){
+   const id='icu_'+k,val=v[k]||''
+   if(u==='memo')return '<label class="icuWide">'+esc(label)+area(id,val,'填写已有记录，空项可略过',2)+'</label>'
+   if(Array.isArray(u))return '<label>'+esc(label)+'<select id="'+id+'"><option value="">未录入</option>'+u.map(x=>'<option '+(x===val?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'
+   if(u==='datetime-local')return '<div class="icuWide">'+field(label,id,val,u)+'</div>'
+   return field(label+(['text','数值'].includes(u)?'':' · '+u),id,val,'text',u==='text'?'maxlength="100"':'inputmode="decimal" maxlength="13"')
+ }
+ const both='<div class="icuWhen">'+field('记录时间','icu_time',time,'datetime-local')+'<label>班次<select id="icu_shift">'+['随记','白班','夜班','交班'].map(s=>'<option '+(s===shift?'selected':'')+'>'+s+'</option>').join('')+'</select></label></div>'
+ const panels=icu.groups.map(([name,fs],i)=>'<details class="icuGroup" id="ig'+i+'" '+(i===0?'open':'')+'><summary>'+name+' <small id="cnt'+i+'"></small></summary><div class="two">'+(name==='肾脏与出入量'?'<div class="icuWide msg">使用同一时段。尿量、引流量已计入总出量，不会再次扣减。</div>':'')+fs.map(control).join('')+(name==='肾脏与出入量'?'<b class="icuWide" id="calcIO"></b>':'')+'</div></details>').join('')
+ const prev=old?.tasks||[]
+ const taskArea='<label>本条交班事项 · 一行一项'+area('icu_tasks',prev.map(t=>t.text).join('\n'),'如 核对送检时间和培养回报',3)+'</label><small>其他班次的未完成事项会保留。改写已完成事项后会视为新任务。</small>'
+ open(old?'编辑 ICU 观察':'记一班',both+'<small>只填本次观察，不自动沿用上次数据。仅限虚构演练。</small>'+
+ '<div class="icuJump">'+[['生命体征',2],['呼吸',3],['循环',4],['血气',5],['出入量',6],['交接',-1]].map(([k,i])=>'<button data-jump="'+i+'" class="subtle">'+k+'</button>').join('')+'</div>'+panels+taskArea+'<div class="msg hideEmpty" role="alert" id="shiftErr"></div>',
+ (old?btn('remove','删除本条','','text red','dropShift'):'')+btn('save','保存本班记录','check','primary','saveShift'),titleOf(c))
+ const getValues=()=>Object.fromEntries(icu.groups.flatMap(([,fs])=>fs.map(([k])=>[k,$('icu_'+k).value.trim()])).filter(([,val])=>val))
+ const counts=()=>{
+   const values=getValues()
+   icu.groups.forEach(([,fs],i)=>{
+     const n=fs.filter(([k])=>values[k]).length
+     $('cnt'+i).textContent=n?'已填 '+n+' 项':''
+   })
+   $('calcIO').textContent='净平衡　'+(icu.balance(values)||'待补齐起点和出入量')
+ }
+ counts()
+ $('bodyBox').oninput=()=>{counts();$('shiftErr').textContent=''}
+ sheet.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{
+   const n=b.dataset.jump,el=n==='-1'?$('icu_tasks'):$('ig'+n)
+   if(n!=='-1')el.open=true
+   el.scrollIntoView({block:n==='-1'?'center':'start'})
+ })
+ const error=msg=>{$('shiftErr').textContent=msg;$('shiftErr').scrollIntoView({block:'center'});toast(msg)}
+ if(old)$('dropShift').onclick=async()=>{
+   if(!await ask('删除该班次记录？','这条记录和其中的任务会删除。已生成文书保留原文，并标为待核对。','删除记录'))return
+   c.icu=c.icu.filter(x=>x.id!==old.id)
+   invalidateShift(c,old.id)
+   close();await changed('已删除记录')
+ }
+ $('saveShift').onclick=async()=>{
+   const r={id:old?.id||uid(),time:$('icu_time').value,shift:$('icu_shift').value,v:getValues(),tasks:icu.taskList($('icu_tasks').value,prev)}
+   const problem=icu.problem(r,c)
+   if(problem)return error(problem)
+   if(c.icu?.some(x=>x.id!==r.id&&r.time===x.time))return error('本分钟已有记录，请编辑原记录或检查时间')
+   if(new Set(r.tasks.map(t=>t.text)).size!==r.tasks.length)return error('交班事项有重复，请核对')
+   if(old){
+     if(prev.some(t=>!r.tasks.some(x=>x.id===t.id))&&!await ask('有交班事项被改写或移除','被改写的事项会重新列为未完成，移除的事项不再保留。','继续保存'))return
+     Object.assign(old,r);invalidateShift(c,old.id)
+   }else (c.icu??=[]).push(r)
+   filter='all';selected=c.id;page='home';query='';todoOnly=false
+   close();await changed('本班记录已保存')
+ }
+}
+function invalidateShift(c,id){
+ for(const n of c.notes.filter(n=>n.icuRef===id||n.shiftRefs?.includes(id))){
+   n.done=false
+   const warning='引用的 ICU 观察已更改或移除，请对照原记录重新核对'
+   if(!n.pending.includes(warning))n.pending.push(warning)
+ }
+}
+function icuBanner(){
+ const active=cases.filter(c=>!c.end),todos=active.reduce((n,c)=>n+icu.openItems(c).length,0)
+ const sample=active.some(c=>c.demo&&c.icu?.length)
+ return '<section class="icuBanner"><div class="row"><div><small>ICU · 床旁交接</small><div class="icuTotals"><strong>'+active.filter(c=>c.icu?.length).length+'</strong> 床有记录　<strong>'+todos+'</strong> 项待交接</div></div>'+
+ (sample?btn('work',todoOnly?'全部床位':'只看待交接','','subtle'):btn('icuDemo','体验 ICU 示例','','subtle'))+'</div>'+
+ (!sample&&todos?btn('work',todoOnly?'全部床位':'只看待交接','','text'):'')+'</section>'
+}
+
 function getList(){
  const term=query.trim().toLowerCase()
- return cases.filter(c=>(page==='archive'?c.end:!c.end)&&(page!=='review'||pendingCount(c))&&(!term||[c.bed,c.name,c.tag,c.start,...c.notes.map(n=>types[n.type]+noteText(n)),...c.labs.map(l=>l.title+l.text)].join(' ').toLowerCase().includes(term)))
+ return cases.filter(c=>(page==='archive'?c.end:!c.end)&&(page!=='review'||pendingCount(c))&&(page!=='home'||!todoOnly||icu.openItems(c).length)&&(!term||[c.bed,c.name,c.tag,c.start,...icuRows(c).map(r=>[...Object.values(r.v),...r.tasks.map(t=>t.text)].join(' ')),...c.notes.map(n=>types[n.type]+noteText(n)),...c.labs.map(l=>l.title+l.text)].join(' ').toLowerCase().includes(term)))
  .sort((a,b)=>page==='archive'?b.end.localeCompare(a.end):a.bed.localeCompare(b.bed,'zh',{numeric:true})||b.start.localeCompare(a.start))
 }
 function card(c){
  const count=pendingCount(c),review=count&&!c.end
- return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':'新入院',c.end?'neutral':''))+'</button><div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('lab','检验','lab','text')+btn('note','写病历','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
+ return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':c.icu?.length?'已记录':'待记录',c.end?'neutral':''))+'</button>'+icuMini(c)+'<div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('shift','记一班','plus','text')+btn('note','写病历','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
 }
 function feed(c){
- const items=[...c.notes,...c.labs].filter(x=>filter==='all'||(filter==='lab'?!x.parts:filter==='notes'?x.parts:x.parts&&!x.done)).sort(byTime)
+ const items=[...c.notes,...c.labs,...icuRows(c)].filter(x=>filter==='all'||(filter==='icu'?!!x.tasks:filter==='lab'?!x.parts&&!x.tasks:filter==='notes'?x.parts:x.parts&&!x.done)).sort(byTime)
  let last='',html=''
  for(const x of items){
    const date=x.time.slice(0,10),isNote=!!x.parts
    if(last!==date){html+='<h3>'+esc(date)+'　·　第 '+dayNum(date,c.start)+' 天</h3>';last=date}
+   if(x.tasks){html+=icuTimelineItem(x);continue}
    html+='<div class="entry"><div class="glyph '+(isNote?'':'lab')+'">'+icon(isNote?'doc':'lab')+'</div><div class="fill"><button class="hit" data-a="'+(isNote?'editNote':'editLab')+'" data-id="'+x.id+'"><span class="row"><span><b>'+esc(isNote?types[x.type]:x.title)+'</b> '+(isNote?(x.done?tag('已核对'):tag('待核对','amber')):'')+'</span><time>'+esc(x.time.slice(11))+'</time></span><span class="summary">'+esc(isNote?noteText(x)||x.input:x.text)+'</span></button></div></div>'
  }
  return html||empty(filter==='all'?'暂无记录，可先写入院记录。':'这项筛选下没有记录')
 }
 function timeline(c){
  if(!c)return '<div class="card desktop">'+empty('选一个病例查看住院时间线')+'</div>'
- const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('note','写病历','pen','primary')+btn('lab','录入检验','lab')
- return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools">'+actions+'</div></div><div class="tabs">'+[['all','时间线'],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
+ const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('shift','记一班','plus','primary')+btn('note','写病历','pen')+btn('lab','检验','lab')
+ return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+(c.icuStart?' · ICU 第 '+dayNum(c.end||stamp(),c.icuStart)+' 天':'')+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools">'+actions+'</div></div>'+icuSummary(c)+'<div class="tabs">'+[['all','时间线'],['icu','观察 '+icuRows(c).length],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
 }
 function updateList(){
  const list=getList()
  if(!list.some(c=>c.id===selected))selected=list[0]?.id||''
  const c=list.find(x=>x.id===selected)
  if(!c)detail=false
- $('list').innerHTML=list.map(card).join('')||empty(query?'没有找到匹配病例':page==='home'?'还没有在院病例':page==='review'?'在院文书已全部核对':'还没有归档病例')
+ $('list').innerHTML=list.map(card).join('')||empty(query?'没有找到匹配病例':page==='home'&&todoOnly?'暂无未完成交接':page==='home'?'还没有在院病例':page==='review'?'在院文书已全部核对':'还没有归档病例')
  $('right').innerHTML=timeline(c)
 }
 function render(){
@@ -148,22 +275,38 @@ function render(){
  const list=getList()
  if(!list.some(c=>c.id===selected)){selected=list[0]?.id||'';detail=false}
  const isDetail=detail&&small.matches
- const title={home:'在院病例',archive:'出院归档',review:'待核对文书'}[page]
+ const title={home:'ICU 在院病例',archive:'出院归档',review:'待核对文书'}[page]
  const sub=page==='review'?count+' 篇文书等待复核':page==='archive'?cases.filter(c=>c.end).length+' 次住院已归档':new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'　·　'+cases.filter(c=>!c.end).length+' 例在院'
  app.innerHTML=(isDetail?'<div class="row headline">'+btn('back',title,'back','plain')+tag('本机试用')+'</div>':'<div class="row headline"><div><h1>'+title+'</h1><small>'+sub+'</small></div>'+(page==='home'?btn('add','新建病例','plus','primary'):'')+'</div>')+
- '<div class="split"><aside class="side" '+(isDetail?'hidden':'')+'><div class="find">'+icon('search')+'<input type="search" aria-label="搜索病例" placeholder="搜索床号、代号、病历或检验" id="q" autocomplete="off" value="'+esc(query)+'"></div><div id="list" class="side"></div></aside><div id="right" style="min-width:0"></div></div><footer>仅用虚构资料试用 · '+(volatile?'当前浏览器无法保存':'记录保存在此浏览器')+'</footer>'
+ (page==='home'&&!isDetail?icuBanner():'')+'<div class="split"><aside class="side" '+(isDetail?'hidden':'')+'><div class="find">'+icon('search')+'<input type="search" aria-label="搜索病例" placeholder="搜索床号、代号、病历或检验" id="q" autocomplete="off" value="'+esc(query)+'"></div><div id="list" class="side"></div></aside><div id="right" style="min-width:0"></div></div><footer>仅用虚构资料试用 · '+(volatile?'当前浏览器无法保存':'记录保存在此浏览器')+'</footer>'
  updateList()
  $('q').oninput=e=>{query=e.target.value;filter=page==='review'?'pending':'all';updateList()}
 }
 small.onchange=()=>{if(ready)render()}
 function navigate(a){
- page=a;detail=false;filter=a==='review'?'pending':'all';query='';selected='';render();window.scrollTo(0,0)
+ page=a;detail=false;todoOnly=false;filter=a==='review'?'pending':'all';query='';selected='';render();window.scrollTo(0,0)
 }
 $('nav').onclick=e=>{const b=e.target.closest('[data-a]');if(b)navigate(b.dataset.a)}
 app.onclick=e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const a=b.dataset.a,c=cases.find(c=>c.id===b.closest('[data-case]')?.dataset.case)
  if(a==='add')editCase()
+ else if(a==='work'){todoOnly=!todoOnly;detail=false;render()}
+ else if(a==='icuDemo'){
+   const d=icu.icuExample()
+   while(cases.some(x=>x.name===d.name))d.name+='例'
+   if(cases.some(x=>!x.end&&x.bed===d.bed))d.bed='演练'
+   cases.push(d);selected=d.id;filter='all';todoOnly=false;query='';detail=small.matches
+   if(detail)history.pushState({detail:true},'')
+   changed('已添加虚构 ICU 示例')
+ }
+ else if(a==='shift')editShift(c)
+ else if(a==='viewShift')showShift(c,c.icu.find(x=>x.id===b.dataset.id))
+ else if(a==='completeTask')toggleTask(c,b.dataset.id)
+ else if(a==='daily'||a==='handoff'){
+   const r=icu.current(c)
+   if(!c.end&&r)note(c,null,null,icu.draft(c,r,a==='daily'?7:8,Number($('icuRange').value)))
+ }
  else if(a==='back'){if(history.state?.detail)history.back();else{detail=false;render()}}
  else if(a==='select'){
    selected=c.id;filter=page==='review'?'pending':'all';detail=small.matches
@@ -180,18 +323,20 @@ app.onclick=e=>{
 function editCase(c){
  open(c?'编辑病例':'新建病例',
  '<div class="msg good">模拟试用，请用代号，不要填写真实身份资料。</div><div class="two">'+field('病例代号','name',c?.name,'text','maxlength="30" placeholder="如 甲一"')+field('床号（选填）','bed',c?.bed,'text','maxlength="8" placeholder="如 05"')+'</div>'+field('入院日期','start',c?.start||stamp().slice(0,10),'date')+
- field('病例摘要（选填）','tag',c?.tag,'text','maxlength="120" placeholder="主诉或便于查找的关键词"')+'<small>每次住院单独建档。床号变更不会改变病例归属。</small>',btn('save',c?'保存修改':'建立病例','check','primary','save'))
+ field('入 ICU 日期（选填）','icuStart',c?.icuStart||'','date')+field('病例摘要（选填）','tag',c?.tag,'text','maxlength="120" placeholder="主诉或便于查找的关键词"')+'<small>每次住院单独建档。床号变更不会改变病例归属。</small>',btn('save',c?'保存修改':'建立病例','check','primary','save'))
  $('start').max=stamp().slice(0,10)
  $('save').onclick=async()=>{
-   const data=Object.fromEntries(['name','bed','start','tag'].map(k=>[k,$(k).value.trim()]))
+   const data=Object.fromEntries(['name','bed','start','icuStart','tag'].map(k=>[k,$(k).value.trim()]))
    if(!data.name)return toast('请填一个模拟病例代号')
    if(!data.start||!$('start').checkValidity())return toast('请核对入院日期')
+   if(data.icuStart&&(data.icuStart<data.start||data.icuStart>stamp().slice(0,10)))return toast('入 ICU 日期须在入院后或同日，不能晚于今天')
+   if(c&&icuRows(c).some(x=>x.time.slice(0,10)<(data.icuStart||data.start)||[x.v.from,x.v.gasTime].some(t=>t&&t.slice(0,10)<data.start)))return toast('已有更早的 ICU 记录，请检查日期')
    if(c&&[...c.notes,...c.labs].some(n=>n.time.slice(0,10)<data.start))return toast('入院时间不能晚于已有记录')
    if(cases.some(v=>!v.end&&v.id!==c?.id&&v.name===data.name))return toast('在院已有这个代号，请换一个')
    if(data.bed&&cases.some(v=>!v.end&&v.bed===data.bed&&v.id!==c?.id)&&!await ask('这个床位已有病例','请先核对床号，仍要使用这个床号吗？','已核对'))return
    if(!c){c={id:uid(),labs:[],notes:[],end:''};cases.push(c)}
    Object.assign(c,data)
-   selected=c.id;query='';page='home';filter='all';detail=small.matches
+   selected=c.id;query='';todoOnly=false;page='home';filter='all';detail=small.matches
    close();await changed('病例已保存');window.scrollTo(0,0)
  }
 }
@@ -204,16 +349,17 @@ function manage(c){
    $('modify').onclick=()=>editCase(c)
    $('archive').onclick=()=>{
      open('出院归档',field('出院日期','end',stamp().slice(0,10),'date')+'<p class="muted">归档保留全部文书及检验，恢复在院后可继续编辑。'+(pendingCount(c)?'仍有 '+pendingCount(c)+' 篇待核对。':'')+'</p>',btn('archive','确认归档','archive','primary','done'),titleOf(c))
-     $('end').min=[c.start,...c.notes.map(x=>x.time.slice(0,10)),...c.labs.map(x=>x.time.slice(0,10))].sort().at(-1)
+     $('end').min=[c.start,c.icuStart||'',...icuRows(c).flatMap(x=>[x.time.slice(0,10),...x.tasks.map(t=>t.doneAt.slice(0,10))]),...c.notes.map(x=>x.time.slice(0,10)),...c.labs.map(x=>x.time.slice(0,10))].sort().at(-1)
      $('end').max=stamp().slice(0,10)
      $('done').onclick=async()=>{
        if(!$('end').value||!$('end').checkValidity())return toast('日期须在最后一条记录之后或当天，最晚今天')
+       if(icu.openItems(c).length&&!await ask('还有未完成的交接事项','归档后交接事项只能查看，不再出现在床位列表。','继续归档'))return
        c.end=$('end').value;close();detail=false;await changed('已移至出院归档')
      }
    }
  }
  $('del').onclick=async()=>{
-   if(!await ask('删除“'+titleOf(c)+'”？','该次住院的全部病历和检验将从此设备删除。建议先在设置中导出备份。','确认删除'))return
+   if(!await ask('删除“'+titleOf(c)+'”？','该次住院的全部病历、检验和 ICU 记录将从此设备删除。建议先在设置中导出备份。','确认删除'))return
    cases=cases.filter(x=>x.id!==c.id);close();detail=false;await changed('已删除此病例')
  }
 }
@@ -226,8 +372,8 @@ function settings(){
  app.innerHTML='<section class="panel stack"><h1>设置与数据</h1>'+
  '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>写病历时选择“本机整理”或“DeepSeek 整理”。后者仅在确认后，通过腾讯云发送文书类型和口述文字。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
  '<div class="card stack pad"><h3>'+icon('lock')+'本机病例</h3><p>共 '+cases.length+' 例 · '+cases.reduce((n,c)=>n+c.notes.length,0)+' 篇病历 · '+cases.reduce((n,c)=>n+c.labs.length,0)+' 份检验</p><div class="msg">仅用于虚构资料试用。请勿输入、拍摄或导入真实患者资料。</div><p>网站需要联网登录。病例只保存在当前浏览器，不自动同步。更换浏览器、清除网站数据或使用无痕模式可能导致资料丢失。</p><p>成功登录后才能解锁当前浏览器的记录。离开时请锁定手机。退出登录会保留本机加密记录。</p><div class="tools">'+btn('backup','加密备份','down','primary')+btn('restore','从备份恢复','folder')+'</div></div>'+
- '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在病例页新建代号，录入检验，再点“写病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
- '<footer>知微 · 中医病历助手 0.4　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
+ '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在床位点“记一班”，填写虚构观察和交班事项。进入详情，选择生成 ICU 病程或交班草稿，再按需录入检验或点“写病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
+ '<footer>知微 · ICU 病历助手 0.5　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
 }
 async function option(a){
  if(a==='logout'){
@@ -243,7 +389,7 @@ async function option(a){
    return
  }
  if(a==='demo'){
-   const add=examples().filter(x=>!cases.some(c=>c.name===x.name))
+   const add=[icu.icuExample(),...examples()].filter(x=>!cases.some(c=>c.name===x.name))
    if(!add.length)return toast('示例代号已存在')
    cases.push(...add);await changed('已补回示例');return
  }
@@ -490,15 +636,16 @@ function propose(type,input){
  })
 }
 
-function note(c,old,appendId){
+function note(c,old,appendId,prepared){
  const readOnly=!!c.end
- const n=old?structuredClone(old):{id:uid(),type:c.notes.length?2:0,time:stamp(),input:'',parts:[],pending:[],done:false,refs:[]}
+ const n=old?structuredClone(old):prepared||{id:uid(),type:c.icu?.length?7:c.notes.length?2:0,time:stamp(),input:'',parts:[],pending:[],done:false,refs:[]}
  const start=appendId?c.labs.find(l=>l.id===appendId):null
  if(start&&start.time<=n.time){n.refs=[start.id];n.parts=[{k:'辅助检查',v:labText([start])}]}
  const button=(id,txt,cls,i)=>btn(id,txt,i,cls,id)
  const fields='<div class="two when"><label>文书类型<select id="kind">'+types.map((t,i)=>'<option '+(i===n.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('记录时间','noteDate',n.time,'datetime-local')+'</div>'
- const intake='<details id="inputBox" '+(old?'':'open')+'><summary>病情口述与原文</summary><div class="stack"><small>可直接粘贴或点下面的输入框，用手机输入法语音口述。说出主诉、舌脉、查房意见等，按句号分句。</small>'+area('narrative',n.input,'今天有什么变化？可说“今天气促减轻。舌淡，苔白。主任要求明日复查血常规。”',4)+'<div class="aiRow">'+button('speak','口述输入','plain','mic')+button('sample','填入示例','plain')+'</div><div class="aiRow">'+button('sort','本机整理','subtle','doc')+button('ai','DeepSeek 整理','primary')+'</div><small id="aiState">'+(account.configured()?'DeepSeek 发送前可预览。所有草稿都需人工核对。':'本机整理可直接使用。DeepSeek 待电脑端配置。')+'</small></div></details>'
- open(old?types[n.type]:'写病历',fields+
+ const intake='<details id="inputBox" '+(old||prepared?'':'open')+'><summary>病情口述与原文</summary><div class="stack"><small>可直接粘贴或点下面的输入框，用手机输入法语音口述。说出主诉、舌脉、查房意见等，按句号分句。</small>'+area('narrative',n.input,'今天有什么变化？可说“今天气促减轻。舌淡，苔白。主任要求明日复查血常规。”',4)+'<div class="aiRow">'+button('speak','口述输入','plain','mic')+button('sample','填入示例','plain')+'</div><div class="aiRow">'+button('sort','本机整理','subtle','doc')+button('ai','DeepSeek 整理','primary')+'</div><small id="aiState">'+(account.configured()?'DeepSeek 发送前可预览。所有草稿都需人工核对。':'本机整理可直接使用。DeepSeek 待电脑端配置。')+'</small></div></details>'
+ open(old||prepared?types[n.type]:'写病历',fields+
+ (n.icuRef?'<div class="msg good">本机草稿按生成时的观察与任务整理，后续变更不会自动改写正文。请核对来源时间和未完成事项。重新整理口述会替换正文。</div>':'')+
  (readOnly?(n.input?'<details><summary>口述原文</summary><pre>'+esc(n.input)+'</pre></details>':''):intake+'<details id="labBox"><summary id="labLabel">选择检验</summary><div id="labs"></div></details>')+
  '<div class="row"><h3>文书正文</h3><small id="count"></small></div><div id="parts"></div>'+
  (readOnly?'':'<details><summary>只改一句，保留其他内容</summary><div class="stack">'+field('更正口述','fix','','text','placeholder="如 苔白改成苔白腻"')+button('fixOne','应用更正','subtle')+'</div></details>')+
@@ -506,6 +653,7 @@ function note(c,old,appendId){
  '<div class="msg hideEmpty" id="pending"></div>'+
  (readOnly?'':'<label class="labcheck"><input id="checked" type="checkbox" '+(n.done?'checked':'')+'>我已核对正文和时间</label>'+(old?button('remove','删除这篇病历','text red'):''))
  ,button('copyNote','复制整篇',readOnly?'primary':'','copy')+(readOnly?'':button('save','保存病历','primary','check')),titleOf(c)+' · '+day(c))
+ if(prepared)dirty=true
  let unparsed=false
  function invalidate(){
    if(readOnly)return
@@ -569,6 +717,7 @@ function note(c,old,appendId){
    n.parts.sort((a,b)=>idx(a.k)-idx(b.k))
  }
  function usable(){
+   if(n.icuRef&&icuRows(c).some(x=>(x.id===n.icuRef||n.shiftRefs?.includes(x.id))&&x.time>n.time)){toast('文书时间早于 ICU 记录，请核对');return false}
    if(!n.time||$('noteDate').value!==n.time||n.time.slice(0,10)<c.start){toast('请核对文书时间，不能早于入院日期');return false}
    if(unparsed){toast('请先整理口述，避免漏掉新内容');$('inputBox').open=true;$('sort').scrollIntoView({block:'center'});return false}
    if(n.refs.some(id=>c.labs.find(l=>l.id===id)?.time>n.time)){
@@ -603,7 +752,7 @@ function note(c,old,appendId){
  $('speak').onclick=()=>{$('narrative').focus();toast('请点手机键盘上的麦克风，使用虚构口述')}
  $('narrative').oninput=()=>{unparsed=$('narrative').value.trim()!==n.input;invalidate()}
  $('sample').onclick=async()=>{
-   const text=['主诉：气促3天。现病史：三天前出现气促，今日较前减轻。舌淡，苔白。','病例特点：气促3天。查体：双下肢轻度水肿。舌淡，苔白。','今日气促较前减轻。舌淡，苔白。脉象还没记。','今日气促减轻。舌淡，苔白。主治医师要求明日复查血常规。','今天气促较前减轻。舌淡，苔白。主任要求明天复查血常规。脉象还没记。苔白改成苔白腻。','入院情况：气促3天。出院情况：气促较前缓解。','目前情况：气促较前减轻。交班事项：留意血常规回报。'][n.type]
+   const text=['主诉：气促3天。现病史：三天前出现气促，今日较前减轻。舌淡，苔白。','病例特点：气促3天。查体：双下肢轻度水肿。舌淡，苔白。','今日气促较前减轻。舌淡，苔白。脉象还没记。','今日气促减轻。舌淡，苔白。主治医师要求明日复查血常规。','今天气促较前减轻。舌淡，苔白。主任要求明天复查血常规。脉象还没记。苔白改成苔白腻。','入院情况：气促3天。出院情况：气促较前缓解。','目前情况：气促较前减轻。交班事项：留意血常规回报。','本班变化：本班已记录支持方式。呼吸支持：气管插管，FiO₂ 40%。循环与灌注：MAP 79 mmHg。','重点问题：术后观察。交班事项：核对培养结果。'][n.type]
    if($('narrative').value&&!await ask('替换口述原文？','替换为当前文书类型的虚构示例。','使用示例'))return
    $('narrative').value=text;$('narrative').oninput()
  }
@@ -669,6 +818,7 @@ function note(c,old,appendId){
  $('save').onclick=async()=>{
    if(!usable())return
    n.done=$('checked').checked
+   if(n.done)n.pending=n.pending.filter(t=>!t.startsWith('引用的 ICU 观察已更改'))
    n.parts=n.parts.filter(p=>p.v.trim())
    if(old)Object.assign(old,n);else c.notes.push(n)
    filter=page==='review'?'pending':'all';selected=c.id;close()

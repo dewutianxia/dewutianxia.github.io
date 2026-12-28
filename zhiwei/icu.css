@@ -1,0 +1,73 @@
+.icuBanner{border-radius:16px;padding:15px 19px;margin-bottom:16px;background:linear-gradient(109deg,#103f40,#11675b);color:#fff}
+.icuBanner small{color:#aaddd2;font-weight:550;letter-spacing:.07em}
+.icuBanner .row{gap:10px}
+.icuBanner button{background:#ffffff17;color:#f1fffb;border:1px solid #ffffff45;min-height:39px;padding:8px 12px}
+.icuTotals{font-size:.9rem;color:#e1f2ee;line-height:1.4}
+.icuTotals strong{font-size:1.48rem;color:#fff;vertical-align:baseline;font-weight:600}
+.icuMini{display:grid;font-weight:400;width:100%;gap:8px;margin-top:13px;border:0;color:var(--ink);background:var(--faint);padding:10px 11px;text-align:left;grid-template-columns:minmax(0,1fr)}
+.icuMini .row{min-height:21px;gap:4px}
+.icuVitals{display:grid;grid-template-columns:.8fr .92fr .98fr 1.35fr;gap:4px;font-variant-numeric:tabular-nums}
+.icuVitals strong{display:block;font-size:1rem;line-height:1.5;letter-spacing:-.02em}
+.icuVitals small{font-size:.76rem}
+.icuChips{display:flex;gap:5px;flex-wrap:wrap}
+.icuChips:empty{display:none}
+.icuChips span{font-size:.78rem;padding:3px 7px;font-weight:520;background:var(--tint);color:var(--accent);border-radius:6px}
+.icuStart{color:var(--muted);padding:0 20px 18px;font-size:.88rem}
+.icuSummary{display:grid;grid-template-columns:minmax(0,1fr);padding:0 22px 21px;gap:13px}
+.icuSummary>.row{border-top:1px solid var(--line);padding-top:7px}
+.icuSummary h3,.icuRead h3{font-size:1.02rem}
+.icuSummary dl{display:grid;gap:6px;font-size:.94rem;margin:0}
+.icuSummary dl div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px}
+.icuSummary dt{color:var(--muted)}
+.icuSummary dd{margin:0;white-space:pre-wrap}
+.icuScroll{overflow:auto}
+.icuTrend table{width:100%;text-align:center;font-size:.9rem;font-variant-numeric:tabular-nums;border-collapse:collapse;margin:8px 0}
+.icuTrend th,.icuTrend td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.icuTrend th{font-size:.81rem;color:var(--muted);font-weight:600;background:var(--faint)}
+.icuTrend th:first-child,.icuTrend td:first-child{text-align:left}
+.icuTrend td:first-child button{padding:0;font-size:.86rem;font-weight:500}
+.icuTrend tbody tr:first-child{font-weight:640}
+.icuTrend table small{display:block;font-size:.69rem;font-weight:400}
+.icuTrend>small,.icuSummary>small{font-size:.79rem}
+.icuBalance{background:var(--faint);border-radius:12px;display:grid;gap:8px;padding:12px 14px}
+.icuBalance .row{flex-wrap:wrap;gap:3px}
+.icuBalance .row small{font-size:.77rem}
+.icuTasks{display:grid;gap:7px;padding-top:10px;border-top:1px solid var(--line)}
+.icuTask{display:flex;align-items:center;gap:12px;padding:9px 0;font-size:.93rem}
+.icuTask+.icuTask{border-top:1px dashed var(--line)}
+.icuTask small{display:block;font-size:.78rem}
+.icuTask button{min-height:40px;padding:8px 12px}
+.icuWhen{display:grid;gap:12px;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.icuJump{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.icuJump button{padding:7px;font-size:.91rem;min-height:39px}
+.icuGroup[open] summary{color:var(--accent)}
+.icuGroup summary small{float:right;font-weight:400}
+.icuGroup label,.icuWhen label,.icuGroup input,.icuWhen input{min-width:0;max-width:100%}
+.icuGroup label{font-size:.85rem}
+.icuGroup .two{align-items:end}
+.icuWide{grid-column:1/-1}
+.icuRead{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.icuRead b{color:var(--accent)}
+.icuRead pre{font-size:.97rem;margin:3px 0}
+.tabs{gap:17px;white-space:nowrap;overflow:auto;padding-right:14px}
+.tabs button{flex:none;font-size:.9rem}
+@media(max-width:830px){
+.icuSummary{padding:0 15px 16px;gap:11px}
+.icuSummary .tools button{padding:9px 6px;font-size:.9rem}
+.icuTrend th,.icuTrend td{padding:4px 3px;font-size:.8rem}
+.icuTrend td:first-child button{font-size:.78rem;white-space:normal;text-align:left;max-width:55px}
+.icuTrend td small{white-space:normal;max-width:64px}
+.icuBanner{padding:13px 15px;margin-bottom:13px}
+.icuBanner button{font-size:.85rem;padding:6px 9px}
+.icuTotals{font-size:.84rem}
+.icuTotals strong{font-size:1.28rem}
+.tabs{gap:15px;padding:0 13px}
+.tabs button{font-size:.85rem}
+.icuBalance{padding:10px}
+.icuBalance .icuVitals{grid-template-columns:1fr 1fr 1.25fr 1fr}
+.icuWhen input{padding:8px}
+}
+@media(max-width:370px){.icuWhen{grid-template-columns:1fr}.icuTrend .row{flex-wrap:wrap;gap:4px}.icuVitals strong{font-size:.92rem}.person .subrow{flex-wrap:wrap}.icuBanner .row{flex-wrap:wrap}}
+.icuRange{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;font-size:.88rem;font-weight:550}
+.icuRange select{font-size:.92rem;min-width:0}
+.icuSummary button{overflow-wrap:anywhere}
