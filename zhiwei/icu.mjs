@@ -1,4 +1,4 @@
-import {stamp,display,uid,sections} from './core.mjs?v=7'
+import {stamp,display,uid,sections} from './core.mjs?v=8'
 export const groups=[
  ['重点问题',[['issues','当前主要问题与背景','memo'],['allergy','过敏与重要限制','memo']]],
  ['本班变化',[['events','时间、事件、处理及复评','memo']]],

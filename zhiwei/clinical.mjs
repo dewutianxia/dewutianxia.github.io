@@ -133,11 +133,13 @@ export function create(type=2,profile='west'){
 }
 export function valid(n){
  const d=n.cn
+ if(d?.manuscript!==undefined&&(n.type!==2||typeof d.manuscript!=='string'||d.manuscript.length>60000||!d.manuscript.trim()))return false
  if(!d||d.version!==1||!order.includes(n.type)||!Object.hasOwn(disciplines,d.profile)||!['flow','titles'].includes(d.layout))return false
  const names=template(n.type,d.profile).map(f=>f.k)
- return !!d.values&&typeof d.values==='object'&&!Array.isArray(d.values)&&Object.entries(d.values).every(([k,v])=>names.includes(k)&&typeof v==='string'&&v.length<=60000)&&Array.isArray(d.undo)&&d.undo.length<=5&&d.undo.every(x=>x&&names.includes(x.k)&&typeof x.v==='string'&&x.v.length<=60000)&&Array.isArray(d.links)&&d.links.every(x=>x&&names.includes(x.k)&&['shift','lab'].includes(x.kind)&&typeof x.id==='string'&&/^[a-f0-9-]{36}$/i.test(x.id)&&typeof x.text==='string'&&typeof x.time==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.time))
+ return !!d.values&&typeof d.values==='object'&&!Array.isArray(d.values)&&Object.entries(d.values).every(([k,v])=>names.includes(k)&&typeof v==='string'&&v.length<=60000)&&Array.isArray(d.undo)&&d.undo.length<=5&&d.undo.every(x=>x&&names.includes(x.k)&&typeof x.v==='string'&&x.v.length<=60000)&&Array.isArray(d.links)&&d.links.every(x=>x&&names.includes(x.k)&&['shift','lab','material'].includes(x.kind)&&(x.kind!=='material'||typeof x.original==='string'&&typeof x.title==='string'&&x.original.length<=30000)&&typeof x.id==='string'&&/^[a-f0-9-]{36}$/i.test(x.id)&&typeof x.text==='string'&&typeof x.time==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x.time))
 }
 export function output(type,d){
+ if(d.manuscript!==undefined)return [{k:'病程正文',v:d.manuscript.trim()}]
  const parts=template(type,d.profile).map(({k})=>({k,v:(d.values[k]||'').trim()})).filter(p=>p.v).map(p=>({k:p.k,v:d.layout==='flow'&&['病情变化','病情分析','分析与处理','病例特点','补充病史及体征','诊疗经过','目前情况','入院情况','现病史'].includes(p.k)?p.v:p.k+'：'+p.v}))
  if(d.profile!=='west'&&d.layout==='titles'){
    const group=(label,keys)=>{

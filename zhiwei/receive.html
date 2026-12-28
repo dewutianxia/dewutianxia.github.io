@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://cloud1-d2g9b9kpyea89837a-1500913126.ap-shanghai.app.tcloudbase.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>知微 · 电脑取件</title>
+<link rel="stylesheet" href="./style.css?v=8"><link rel="stylesheet" href="./capture.css?v=8">
+</head>
+<body><main class="transfer card pad stack"><div class="row"><img src="./icon.svg" width="42" height="42" alt=""><b>知微 · 电脑取件</b><a href="./?v=8">返回首页</a></div>
+<section id="pickup" class="stack"><h1>取回一篇成稿</h1>
+<p>手机上打开成稿，点“发到电脑”。仅限虚构练习，使用院方允许的设备和网络。无需登录，不输入私人访问码。</p>
+<label>一次性取件码<input id="pin" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="手机上显示的 5 组字符"></label>
+<button id="take" class="primary">领取成稿</button><small>5 分钟有效，仅可领取一次。电脑端不写入本机病例库。</small></section>
+<section id="reading" hidden><div class="stack"><h2>核对文字</h2><small>离开前请清空页面和系统剪贴板。倒计时结束会清空页面。</small>
+<textarea id="paper" aria-label="成稿" spellcheck="false" rows="14" autocomplete="off"></textarea>
+<div class="tools"><button id="copy" class="primary">复制全文</button><button id="erase">清空页面</button></div><small id="clock"></small></div></section>
+<div role="status" class="msg hideEmpty" id="status"></div></main><script type="module" src="./receive.mjs?v=8"></script></body></html>
