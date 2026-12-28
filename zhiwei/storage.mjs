@@ -1,5 +1,6 @@
-import {compatible,icuExample} from './icu.mjs?v=5'
-import {examples,types} from './core.mjs?v=5'
+import {valid as validWard} from './ward.mjs?v=6'
+import {compatible,icuExample} from './icu.mjs?v=6'
+import {examples,types} from './core.mjs?v=6'
 const enc=new TextEncoder(),dec=new TextDecoder()
 const random=n=>crypto.getRandomValues(new Uint8Array(n))
 const read=q=>new Promise((ok,bad)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})
@@ -60,7 +61,7 @@ export async function restore(file,pass){
  const dt=t=>typeof t==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)&&Number.isFinite(Date.parse(t))
  const ids=new Set()
  function valid(x){if(!ident(x?.id)||ids.has(x.id))return false;ids.add(x.id);return true}
- const note=n=>valid(n)&&dt(n.time)&&(n.icuRef===undefined||ident(n.icuRef))&&(n.shiftRefs===undefined||Array.isArray(n.shiftRefs)&&n.shiftRefs.every(ident))&&strings(n,'input')&&Number.isInteger(n.type)&&!!types[n.type]&&
+ const note=n=>valid(n)&&dt(n.time)&&(n.ward===undefined||validWard(n.ward)&&[2,3,4,9].includes(n.type))&&(n.icuRef===undefined||ident(n.icuRef))&&(n.shiftRefs===undefined||Array.isArray(n.shiftRefs)&&n.shiftRefs.every(ident))&&strings(n,'input')&&Number.isInteger(n.type)&&!!types[n.type]&&
    Array.isArray(n.pending)&&n.pending.every(t=>typeof t==='string')&&Array.isArray(n.refs)&&n.refs.every(ident)&&
    Array.isArray(n.parts)&&n.parts.every(p=>strings(p,'k','v'))
  if(!Array.isArray(list)||!list.every(c=>valid(c)&&compatible(c,ids)&&strings(c,'name','bed','tag','start','end')&&

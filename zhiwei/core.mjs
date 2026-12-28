@@ -1,4 +1,4 @@
-export const types=['入院记录','首次病程记录','日常病程记录','主治医师查房记录','主任医师查房记录','出院记录','交班记录','ICU 日常病程','ICU 交班记录']
+export const types=['入院记录','首次病程记录','日常病程记录','主治医师查房记录','主任医师查房记录','出院记录','交班记录','ICU 日常病程','ICU 交班记录','病情简介']
 const exam=['体格及专科检查','中医四诊','辅助检查']
 const dx=['中医病名','证候诊断','西医诊断']
 const plans=['治法与方药','西医诊疗计划']
@@ -10,7 +10,7 @@ export const sections=[
  ['病例特点',...exam,...dx,'中医辨病辨证依据','西医诊断依据','中西医鉴别诊断',...plans],
  [...course,...plans],rounds,rounds,
  ['入院情况','入院诊断','诊疗经过','辅助检查','出院情况','出院诊断','出院医嘱'],
- ['目前情况','诊疗经过',...exam,'重症支持及出入量','交班事项'],icuFields,icuFields
+ ['目前情况','诊疗经过',...exam,'重症支持及出入量','交班事项'],icuFields,icuFields,['入院情况','入院查体','主要辅助检查','住院诊疗经过','目前考虑诊断','会诊目的']
 ]
 export const uid=()=>crypto.randomUUID()
 export function stamp(d=new Date()){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
@@ -87,7 +87,7 @@ export function missing(doc){
  const s=doc.parts.filter(p=>p.k==='中医四诊').map(p=>p.v).join('')
  return [...new Set([...(doc.pending||[]),...(!/[舌苔]/.test(s)&&doc.type!==5?['舌象未单列']:[]),...(!s.includes('脉')&&doc.type!==5&&!doc.pending.some(p=>p.includes('脉'))?['脉象未单列']:[]), ...([3,4].includes(doc.type)&&!has('查房意见')?['查房意见未提供']:[])])]
 }
-export function noteText(n){return n.parts.filter(p=>p.v.trim()).map(p=>p.k+'：'+p.v.trim()).join('\n')}
+export function noteText(n){if(n.ward)return n.parts.map(p=>p.v).filter(Boolean).join('\n');return n.parts.filter(p=>p.v.trim()).map(p=>p.k+'：'+p.v.trim()).join('\n')}
 export function full(n){return display(n.time)+'　'+types[n.type]+'\n'+noteText(n)}
 export function examples(){
  const now=new Date(),start=new Date(now)

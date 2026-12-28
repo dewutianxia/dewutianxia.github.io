@@ -1,9 +1,10 @@
-import * as icu from './icu.mjs?v=5'
-import * as account from './account.mjs?v=5'
+import * as ward from './ward.mjs?v=6'
+import * as icu from './icu.mjs?v=6'
+import * as account from './account.mjs?v=6'
 import {numericView} from './verify.mjs'
 
-import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs?v=5'
-import * as vault from './storage.mjs?v=5'
+import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs?v=6'
+import * as vault from './storage.mjs?v=6'
 const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replace(/[<>&'"]/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[ch]))
 const icons={
@@ -241,7 +242,7 @@ function getList(){
 }
 function card(c){
  const count=pendingCount(c),review=count&&!c.end
- return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':c.icu?.length?'已记录':'待记录',c.end?'neutral':''))+'</button>'+icuMini(c)+'<div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('shift','记一班','plus','text')+btn('note','写病历','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
+ return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':c.icu?.length?'已记录':'待记录',c.end?'neutral':''))+'</button>'+icuMini(c)+'<div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('shift','记一班','plus','text')+btn('ward','写查房','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
 }
 function feed(c){
  const items=[...c.notes,...c.labs,...icuRows(c)].filter(x=>filter==='all'||(filter==='icu'?!!x.tasks:filter==='lab'?!x.parts&&!x.tasks:filter==='notes'?x.parts:x.parts&&!x.done)).sort(byTime)
@@ -256,8 +257,8 @@ function feed(c){
 }
 function timeline(c){
  if(!c)return '<div class="card desktop">'+empty('选一个病例查看住院时间线')+'</div>'
- const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('shift','记一班','plus','primary')+btn('note','写病历','pen')+btn('lab','检验','lab')
- return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+(c.icuStart?' · ICU 第 '+dayNum(c.end||stamp(),c.icuStart)+' 天':'')+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools">'+actions+'</div></div>'+icuSummary(c)+'<div class="tabs">'+[['all','时间线'],['icu','观察 '+icuRows(c).length],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
+ const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('ward','写查房','pen','primary')+btn('shift','记一班','plus','subtle')+btn('note','其他病历','doc')+btn('lab','检验','lab')
+ return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+(c.icuStart?' · ICU 第 '+dayNum(c.end||stamp(),c.icuStart)+' 天':'')+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools '+(c.end?'':'wardTools')+'">'+actions+'</div></div>'+icuSummary(c)+'<div class="tabs">'+[['all','时间线'],['icu','观察 '+icuRows(c).length],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
 }
 function updateList(){
  const list=getList()
@@ -315,7 +316,12 @@ app.onclick=e=>{
  }else if(a.startsWith('tab-')){filter=a.slice(4);render()}
  else if(a==='manage')manage(c)
  else if(a==='unarchive')unarchive(c)
- else if(a==='note'||a==='editNote')note(c,c.notes.find(x=>x.id===b.dataset.id))
+ else if(a==='ward'&&!c.end)writeWard(c)
+ else if(a==='note'||a==='editNote'){
+   const n=c.notes.find(x=>x.id===b.dataset.id)
+   if(n?.ward)writeWard(c,n)
+   else note(c,n)
+ }
  else if(a==='lab'||a==='editLab')lab(c,c.labs.find(x=>x.id===b.dataset.id))
  else if(page==='settings')option(a)
 }
@@ -370,10 +376,10 @@ async function unarchive(c){
 }
 function settings(){
  app.innerHTML='<section class="panel stack"><h1>设置与数据</h1>'+
- '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>写病历时选择“本机整理”或“DeepSeek 整理”。后者仅在确认后，通过腾讯云发送文书类型和口述文字。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
+ '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>“写查房”可用 DeepSeek 润色指定正文。“其他病历”可选本机整理或 DeepSeek 整理。后者仅在确认后，通过腾讯云发送文书类型和口述文字。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
  '<div class="card stack pad"><h3>'+icon('lock')+'本机病例</h3><p>共 '+cases.length+' 例 · '+cases.reduce((n,c)=>n+c.notes.length,0)+' 篇病历 · '+cases.reduce((n,c)=>n+c.labs.length,0)+' 份检验</p><div class="msg">仅用于虚构资料试用。请勿输入、拍摄或导入真实患者资料。</div><p>网站需要联网登录。病例只保存在当前浏览器，不自动同步。更换浏览器、清除网站数据或使用无痕模式可能导致资料丢失。</p><p>成功登录后才能解锁当前浏览器的记录。离开时请锁定手机。退出登录会保留本机加密记录。</p><div class="tools">'+btn('backup','加密备份','down','primary')+btn('restore','从备份恢复','folder')+'</div></div>'+
- '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在床位点“记一班”，填写虚构观察和交班事项。进入详情，选择生成 ICU 病程或交班草稿，再按需录入检验或点“写病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
- '<footer>知微 · ICU 病历助手 0.5　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
+ '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在床位点“写查房”，可保留前文，选择主任、主治、日常病程或会诊病情简介。诊断由你填写，病情分析每个问题写一行。点“看成稿”后可单独复制查房指示。点“记一班”，填写虚构观察和交班事项。进入详情，选择生成 ICU 病程或交班草稿，再按需录入检验或点“其他病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
+ '<footer>知微 · ICU 病历助手 0.6　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
 }
 async function option(a){
  if(a==='logout'){
@@ -591,13 +597,182 @@ function lab(c,old){
 }
 
 
-function propose(type,input){
+
+function writeWard(c,old,initial=4){
+ const locked=!!c.end
+ let type=old?.type??initial,f=old?structuredClone(old.ward):ward.blank(),time=old?.time||stamp()
+ let reviewed=!!old?.done,notes=[...(old?.pending||[])],keep=!!f.before,preview=locked||!!old
+ const editing=()=>{dirty=true;reviewed=false;if($('wReviewed'))$('wReviewed').checked=false}
+ const copied=()=>['wCopy','wAll'].forEach(id=>clearCopy($(id)))
+ const mayUse=()=>{
+   if(!time||time.slice(0,10)<c.start||time>stamp()||c.end&&time.slice(0,10)>c.end){toast('请核对文书时间，不能早于入院或晚于当前时间');return false}
+   const warnings=ward.warnings(c,f,time)
+   if(warnings.length){toast('有引用已变更或超时，请重新核对资料');return false}
+   if(!ward.layout(type,f).suffix.trim()){toast('请先填写正文或诊断');return false}
+   return true
+ }
+ function draw(){
+   const isRound=ward.rounding(type)
+   const formLabel=isRound?'病情分析及诊疗意见':type===9?'病情简介':'病程正文'
+   const hint=isRound?'一个问题写一行。把变化、当时的依据、已明确的判断和意见写在一起。':'用原话写病情变化、已有检查、处理及反应，一段一行。'
+   const input=(key,label,ph,rows=2)=>'<label class="wLabel">'+label+area('w_'+key,f[key],ph,rows)+'</label>'
+   const option=(key,label)=>'<label class="labcheck"><input type="checkbox" id="w_'+key+'" '+(f[key]?'checked':'')+'>'+label+'</label>'
+   const issues=ward.warnings(c,f,time)
+   const head='<div class="wSwitch">'+(locked?'':btn('edit','填资料','','','wEdit'))+btn('view','看成稿','','','wView')+'</div>'
+   const context='<div class="wContext"><label>文书类型<select id="wType">'+[4,3,2,9].map(k=>'<option value="'+k+'" '+(type===k?'selected':'')+'>'+ward.modes[k]+'</option>').join('')+'</select></label>'+field('文书时间','wTime',time,'datetime-local')+'</div>'
+   const before='<details id="wBefore" '+(f.before?'open':'')+'><summary>保留前文'+(f.before?' · '+(keep?'已锁定':'编辑中'):'（可选）')+'</summary><div class="stack">'+input('before','这段原样保留，不发送给模型','已有的病情、查体或检查可粘贴在这里。只写查房指示时留空。',3)+btn('lock',keep?'编辑前文':'锁住前文','lock','subtle','wLock')+'</div></details>'
+   const dx='<details id="wDx" '+(f.current||f.added||f.revised?'open':'')+'><summary>'+(isRound?'目前诊断、补充与修正':'目前考虑诊断')+'</summary><div class="stack"><small>只写已明确的诊断，一行一项。空栏不出现在成稿中。</small>'+input('current','目前考虑诊断','首次查房可填写，后续可留空')+
+     (isRound?input('added','补充诊断','本次新增的诊断')+input('revised','修正诊断','说明依据、原诊断和修正结果'):'')+'</div></details>'
+   const words=isRound?'<details '+(f.confirm?'open':'')+'><summary>查房引语与结语</summary><div class="stack">'+option('confirm','确认已有该级医师的查房指示')+field('医师代号（可留空）','w_doctor',f.doctor,'text','maxlength="16" placeholder="仅限虚构代号"')+option('closing','确认加入“遵嘱，继观。”')+'</div></details>':''
+   const ai='<div class="aiRow">'+btn('demo','填入虚构示例','','','wDemo')+btn('polish','DeepSeek 润色','','subtle','wAI')+'</div>'+
+   '<small>只润色上面的“'+formLabel+'”框。前文和独立诊断栏不会附加。发送前需再次确认。</small>'+
+   (f.prior?'<details><summary>查看润色前的原文</summary><pre>'+esc(f.prior)+'</pre>'+btn('undo','恢复原文','','','wUndo')+'</details>':'')
+   const materials='<details id="wSources" '+(issues.length?'open':'')+'><summary id="wSourceLabel">当时的检验与观察</summary><div class="stack" id="wEvidence"></div></details>'
+   const entry='<div id="wEntry" class="stack">'+context+before+materials+(type===2?'':dx)+
+     '<div class="stack wWriting"><div><h3>'+formLabel+'</h3><small>'+hint+'</small></div>'+area('w_body',f.body,'输入虚构口述或粘贴已有意见，可直接查看成稿',6)+ai+'</div>'+
+     (type===9?input('purpose','会诊目的','希望会诊解决的问题'):'')+words+
+     (old?btn('del','删除这篇文书','','text red','wDelete'):'')+'</div>'
+   const article='<div id="wArticle" class="stack"><div class="row"><b>'+ward.modes[type]+'</b><small>'+esc(display(time))+'</small></div><div class="wPaper" id="wPaper"></div><div id="wActions" class="tools"></div></div>'
+   open(old?ward.modes[type]:'写查房与病程',head+(locked?'':entry)+article+
+     '<div id="wWarnings" class="msg hideEmpty"></div>'+
+     (locked?'':'<label class="labcheck"><input type="checkbox" id="wReviewed" '+(reviewed?'checked':'')+'>我已核对原文、时间、诊断与医师意见</label>'),
+     btn('copy',isRound?'复制指示':'复制正文','copy','','wCopy')+(locked?'':btn('next','看成稿','','primary','wNext')),titleOf(c)+' · 仅限虚构病例')
+   function reflect(){
+     const out=ward.layout(type,f)
+     copied()
+     $('wPaper').innerHTML=out.parts.map(p=>'<pre>'+esc(p.v)+'</pre>').join('')||'<small>尚未填写文书内容</small>'
+     $('wActions').innerHTML=(f.before?btn('all','连同前文复制','copy','','wAll'):'')+
+       (isRound&&f.body?btn('body','只复制分析意见','','','wOnly'):'')
+     if($('wAll'))$('wAll').onclick=()=>{if(mayUse())copy(out.full,$('wAll'))}
+     if($('wOnly'))$('wOnly').onclick=()=>{if(mayUse())copy(out.parts.find(p=>p.k==='病情分析及诊疗意见')?.v||'',$('wOnly'))}
+     $('wWarnings').textContent=[...new Set([...notes,...ward.warnings(c,f,time)])].join('　')
+     if(!locked){
+       $('wEntry').hidden=preview
+       $('wEdit').classList.toggle('active',!preview)
+       $('wNext').textContent=preview?'保存病历':'看成稿'
+     }
+     $('wView').classList.toggle('active',preview)
+     $('wArticle').hidden=!preview
+     $('bodyBox').scrollTop=0
+   }
+   $('wCopy').onclick=()=>{if(mayUse())copy(ward.layout(type,f).suffix,$('wCopy'))}
+   function view(){
+     if(!locked&&!mayUse())return
+     preview=true;reflect()
+   }
+   $('wView').onclick=view
+   reflect()
+   if(locked)return
+   $('wEdit').onclick=()=>{preview=false;reflect()}
+   $('w_before').readOnly=keep
+   $('wLock').onclick=()=>{
+     keep=!keep;$('w_before').readOnly=keep
+     $('wLock').innerHTML=icon('lock')+(keep?'编辑前文':'锁住前文')
+     $('wBefore').querySelector('summary').textContent='保留前文 · '+(keep?'已锁定':'编辑中')
+   }
+   const bind=()=>{
+     if($('w_closing')){
+       $('w_closing').disabled=!f.confirm
+       $('w_doctor').disabled=!f.confirm
+       if(!f.confirm){f.closing=false;$('w_closing').checked=false}
+     }
+   }
+   bind()
+   for(const key of [...ward.keys,'confirm','closing']){
+     const el=$('w_'+key)
+     if(el)el.oninput=()=>{f[key]=el.type==='checkbox'?el.checked:el.value;bind();editing();copied()}
+   }
+   $('wReviewed').oninput=()=>{reviewed=$('wReviewed').checked;dirty=true}
+   $('wType').onchange=async()=>{
+     const next=+$('wType').value
+     if((f.body||f.current||f.added||f.revised||f.purpose||f.confirm)&&!await ask('更换文书类型？','正文和前文会保留。新文书不使用的栏目不会写入成稿，医师指示需重新确认。','切换')){$('wType').value=type;return}
+     f.confirm=false;f.closing=false;f.doctor='';type=next;draw();editing()
+   }
+   $('wTime').min=c.start+'T00:00'
+   $('wTime').onchange=()=>{time=$('wTime').value;editing();copied();sources()}
+
+   function sources(){
+     const pool=ward.choices(c,time),active=f.links
+     const left=pool.filter(x=>!active.some(y=>y.id===x.id))
+     $('wSourceLabel').textContent='当时的检验与观察 · '+active.length+' 条已引用'
+     const warn=ward.warnings(c,f,time)
+     $('wWarnings').textContent=[...new Set([...notes,...warn])].join('　')
+     $('wEvidence').innerHTML='<small>仅列出文书时间以前及当时的资料。点“引用”把原文加入下方正文，可在同一行续写依据和意见。后来的结果不会自动带入。</small>'+
+       [...active,...left].map((x,i)=>'<div class="wSource"><div class="row"><b>'+esc(display(x.time))+' '+esc(x.title||'')+'</b><button class="text" data-ref="'+i+'">'+(i<active.length?'撤回引用':'引用')+'</button></div><pre>'+esc(x.text)+'</pre></div>').join('')+
+       (!active.length&&!left.length?'<small>这个时间点没有可用资料。</small>':'')
+     $('wEvidence').querySelectorAll('[data-ref]').forEach(b=>b.onclick=async()=>{
+       const i=Number(b.dataset.ref),x=[...active,...left][i]
+       if(i<active.length){
+         if(f.prior||!f.body.includes(x.text)){
+           if(!await ask('引用内容曾经编辑或润色','无法单独定位这条原文。为避免旧结果残留，撤回时会清空本段正文和润色历史。前文及诊断栏目保留。','清空本段并撤回'))return
+           f.body='';f.prior='';f.links=[];draw();editing();return
+         }
+         f.body=f.body.replace(x.text,'').replace(/\n{3,}/g,'\n\n').trim()
+         f.links.splice(i,1)
+       }else{
+         f.links.push({...x})
+         f.body=[f.body.trim(),x.text].filter(Boolean).join('\n')
+       }
+       $('w_body').value=f.body;editing();copied();sources()
+     })
+     if(warn.length)$('wSources').open=true
+   }
+   sources()
+   $('wDemo').onclick=async()=>{
+     if((old||ward.keys.some(k=>f[k])||f.confirm)&&!await ask('替换为虚构示例？','会替换当前编辑区的前文、正文、诊断和引用。未保存前不会更改已存文书。','使用示例'))return
+     f=ward.sample(type);notes=[];keep=true;preview=true;draw();editing()
+   }
+   if($('wUndo'))$('wUndo').onclick=async()=>{
+     if(!await ask('恢复润色前的正文？','采用草稿后的文字修改将被替换，其他栏目不变。','恢复原文'))return
+     f.body=f.prior;f.prior='';notes=notes.filter(x=>!x.startsWith('润色时未采用'));draw();editing()
+   }
+   $('wAI').onclick=async e=>{
+     const me=e.currentTarget,input=f.body.trim()
+     if(!input)return toast('请先填写'+formLabel)
+     if(input.length>3600)return toast('本次最多 3600 字，请分段处理')
+     if(!mayUse())return
+     me.disabled=true
+     try{
+       if(!account.configured()&&!await account.refresh())return toast('DeepSeek 尚未配置，可用本机排版')
+       if(!me.isConnected||dialog.open||input!==f.body.trim())return
+       const res=await propose(type,input,true)
+       if(!res||!me.isConnected)return
+       f.prior=f.body
+       f.body=res.parts.map(p=>p.v).join('\n')
+       notes=[...notes.filter(x=>!x.startsWith('润色时未采用')),...res.pending.map(t=>'润色时未采用，请核对原句　'+t)]
+       preview=true;draw();editing()
+     }catch(e){toast(e.message)}
+     finally{me.disabled=false}
+   }
+   $('wNext').onclick=async()=>{
+     if(!preview)return view()
+     if(!mayUse())return
+     const fields=structuredClone(f)
+     if(!isRound){fields.doctor='';fields.confirm=false;fields.closing=false;fields.added='';fields.revised=''}
+     if(type===2)fields.current=''
+     if(type!==9)fields.purpose=''
+     if(!ward.valid(fields))return toast('文书过长，请先拆分')
+     const n={id:old?.id||uid(),type,time,ward:fields,parts:ward.layout(type,fields).parts,input:fields.body,pending:reviewed?[]:notes,done:reviewed,
+       refs:fields.links.filter(s=>s.kind==='lab').map(x=>x.id),shiftRefs:fields.links.filter(s=>s.kind==='shift').map(x=>x.id)}
+     if(old)Object.assign(old,n);else c.notes.push(n)
+     selected=c.id;filter=page==='review'?'pending':'notes'
+     close();await changed(reviewed?'文书已核对并保存':'草稿已保存到待核对')
+   }
+   if(old)$('wDelete').onclick=async()=>{
+     if(!await ask('删除这篇文书？','原始的检验和观察记录仍会保留。','删除'))return
+     c.notes=c.notes.filter(n=>n.id!==old.id);close();await changed('已删除文书')
+   }
+ }
+ draw()
+}
+
+function propose(type,input,writing=false){
  const lines=input.trim().split(/(?<=[。！？；])|[\r\n]+/u).map(s=>s.trim()).filter(Boolean)
  return new Promise(resolve=>{
    const ctrl=new AbortController()
    let accepted=null,timer
    dialog.classList.add('aiDialog')
-   dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对发送内容</h2><p>腾讯云将转发以下口述与文书类型给 DeepSeek，用于整理草稿。不会另附照片、已选检验或病例档案。调用可能产生费用。</p>'+
+   dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对发送内容</h2><p>仅将下方文字和文书类型经腾讯云发给 DeepSeek。已写进文字的检查也会发送。不会附加其他字段或照片。调用可能产生费用。</p>'+
      '<div class="aiBox"><b>'+esc(types[type])+'</b><pre>'+esc(input)+'</pre></div>'+
      '<label class="labcheck"><input type="checkbox" id="fiction">我确认内容全部虚构，不含真实患者信息</label>'+
      '<div class="msg" id="aiError" role="alert"></div></div><div class="tools"><button id="abandon">取消</button><button class="primary" disabled id="sendAI">确认发送</button></div>'
@@ -615,10 +790,10 @@ function propose(type,input){
      $('aiError').textContent='已提交。停止等待不会撤回已发出的请求。'
      timer=setTimeout(()=>ctrl.abort(),35000)
      try{
-       const result=await account.organize(type,input,ctrl.signal)
+       const result=await account.organize(type,input,ctrl.signal,writing)
        if(ctrl.signal.aborted||!dialog.open)return
        dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对 DeepSeek 草稿</h2>'+
-         '<p>请逐句比对原文，尤其是数字、时间和否定词。采用后将替换非检验正文，保留辅助检查。保存前仍可修改。</p>'+
+         '<p>请逐句比对原文，尤其是数字、时间和否定词。'+(writing?'采用后只替换待润色的正文，前文和诊断栏保持原样。未采用的原句会列为提醒。':'采用后将替换非检验正文，保留辅助检查。保存前仍可修改。')+'</p>'+
          '<div class="aiBox">'+result.parts.map(p=>'<b>'+esc(p.k)+'</b><pre>'+esc(p.v)+'</pre><small>原文　'+esc(p.src.map(i=>lines[i-1]).join(' '))+'</small>').join('')+
          (result.pending.length?'<div class="msg">待核对，未写入正文</div><pre>'+esc(result.pending.join('\n'))+'</pre>':'')+'</div></div>'+
          '<div class="tools"><button id="abandon">保留原稿</button><button id="adopt" class="primary">采用草稿</button></div>'
@@ -752,7 +927,7 @@ function note(c,old,appendId,prepared){
  $('speak').onclick=()=>{$('narrative').focus();toast('请点手机键盘上的麦克风，使用虚构口述')}
  $('narrative').oninput=()=>{unparsed=$('narrative').value.trim()!==n.input;invalidate()}
  $('sample').onclick=async()=>{
-   const text=['主诉：气促3天。现病史：三天前出现气促，今日较前减轻。舌淡，苔白。','病例特点：气促3天。查体：双下肢轻度水肿。舌淡，苔白。','今日气促较前减轻。舌淡，苔白。脉象还没记。','今日气促减轻。舌淡，苔白。主治医师要求明日复查血常规。','今天气促较前减轻。舌淡，苔白。主任要求明天复查血常规。脉象还没记。苔白改成苔白腻。','入院情况：气促3天。出院情况：气促较前缓解。','目前情况：气促较前减轻。交班事项：留意血常规回报。','本班变化：本班已记录支持方式。呼吸支持：气管插管，FiO₂ 40%。循环与灌注：MAP 79 mmHg。','重点问题：术后观察。交班事项：核对培养结果。'][n.type]
+   const text=['主诉：气促3天。现病史：三天前出现气促，今日较前减轻。舌淡，苔白。','病例特点：气促3天。查体：双下肢轻度水肿。舌淡，苔白。','今日气促较前减轻。舌淡，苔白。脉象还没记。','今日气促减轻。舌淡，苔白。主治医师要求明日复查血常规。','今天气促较前减轻。舌淡，苔白。主任要求明天复查血常规。脉象还没记。苔白改成苔白腻。','入院情况：气促3天。出院情况：气促较前缓解。','目前情况：气促较前减轻。交班事项：留意血常规回报。','本班变化：本班已记录支持方式。呼吸支持：气管插管，FiO₂ 40%。循环与灌注：MAP 79 mmHg。','重点问题：术后观察。交班事项：核对培养结果。','入院情况：因气促入院。住院诊疗经过：入院后予呼吸支持。会诊目的：请协助评估。'][n.type]
    if($('narrative').value&&!await ask('替换口述原文？','替换为当前文书类型的虚构示例。','使用示例'))return
    $('narrative').value=text;$('narrative').oninput()
  }

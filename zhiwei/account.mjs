@@ -25,7 +25,7 @@ async function post(endpoint,body,signal){
  return d
 }
 export async function refresh(){const r=await post('session',{});enabled=r.configured;return enabled}
-export async function organize(type,text,signal){return post('compose',{type,text,simulated:true,confirm:true},signal)}
+export async function organize(type,text,signal,writing=false){return post('compose',{type,text,writing,simulated:true,confirm:true},signal)}
 export async function login(app){
  const $=id=>document.getElementById(id)
  session=restore()

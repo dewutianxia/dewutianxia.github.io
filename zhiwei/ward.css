@@ -1,0 +1,19 @@
+.wSwitch{display:flex;padding:4px;border-radius:12px;background:var(--faint);gap:3px}
+.wSwitch button{flex:1;color:var(--muted);background:transparent;border:none;min-height:38px}
+.wSwitch .active{color:var(--accent);background:var(--paper);box-shadow:0 1px 4px #092e2b20}
+.wContext{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
+.wContext label,.wContext input,.wContext select{min-width:0;max-width:100%;font-size:.92rem}
+.wWriting{border-top:1px solid var(--line);padding-top:12px}
+.wWriting small,.wSource small{display:block;margin-top:4px}
+.wSource{background:var(--faint);padding:10px 12px;border-radius:10px}
+.wSource pre{font-size:.9rem;margin:5px 0}
+.wSource button{flex:none}
+#wArticle[hidden],#wEntry[hidden]{display:none}
+#w_before:read-only{color:var(--muted);background:var(--faint)}
+.wPaper{padding:18px 17px;border-radius:12px;background:var(--faint);border:1px solid var(--line)}
+.wPaper pre{white-space:pre-wrap;font-family:inherit;font-size:1rem;line-height:1.88;margin:0;overflow-wrap:anywhere}
+.wPaper pre+pre{margin-top:11px}
+#wWarnings{white-space:pre-line}
+.wardTools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tilehead .tools.wardTools{display:grid}
+@media(max-width:545px){.wContext{grid-template-columns:minmax(0,1fr)}.wPaper{padding:13px 12px}.wPaper pre{line-height:1.8}}
