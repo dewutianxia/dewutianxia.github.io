@@ -1,10 +1,11 @@
-import * as ward from './ward.mjs?v=6'
-import * as icu from './icu.mjs?v=6'
-import * as account from './account.mjs?v=6'
+import * as clinical from './clinical.mjs?v=7'
+import * as ward from './ward.mjs?v=7'
+import * as icu from './icu.mjs?v=7'
+import * as account from './account.mjs?v=7'
 import {numericView} from './verify.mjs'
 
-import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs?v=6'
-import * as vault from './storage.mjs?v=6'
+import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs?v=7'
+import * as vault from './storage.mjs?v=7'
 const $=id=>document.getElementById(id)
 const esc=x=>String(x??'').replace(/[<>&'"]/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[ch]))
 const icons={
@@ -242,7 +243,7 @@ function getList(){
 }
 function card(c){
  const count=pendingCount(c),review=count&&!c.end
- return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':c.icu?.length?'已记录':'待记录',c.end?'neutral':''))+'</button>'+icuMini(c)+'<div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('shift','记一班','plus','text')+btn('ward','写查房','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
+ return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':c.icu?.length?'已记录':'待记录',c.end?'neutral':''))+'</button>'+icuMini(c)+'<div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('shift','记一班','plus','text')+btn('cn','写病历','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
 }
 function feed(c){
  const items=[...c.notes,...c.labs,...icuRows(c)].filter(x=>filter==='all'||(filter==='icu'?!!x.tasks:filter==='lab'?!x.parts&&!x.tasks:filter==='notes'?x.parts:x.parts&&!x.done)).sort(byTime)
@@ -257,7 +258,7 @@ function feed(c){
 }
 function timeline(c){
  if(!c)return '<div class="card desktop">'+empty('选一个病例查看住院时间线')+'</div>'
- const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('ward','写查房','pen','primary')+btn('shift','记一班','plus','subtle')+btn('note','其他病历','doc')+btn('lab','检验','lab')
+ const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('cn','写病历','pen','primary')+btn('shift','记一班','plus','subtle')+btn('ward','分条查房','doc')+btn('lab','检验','lab')
  return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+(c.icuStart?' · ICU 第 '+dayNum(c.end||stamp(),c.icuStart)+' 天':'')+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools '+(c.end?'':'wardTools')+'">'+actions+'</div></div>'+icuSummary(c)+'<div class="tabs">'+[['all','时间线'],['icu','观察 '+icuRows(c).length],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
 }
 function updateList(){
@@ -316,10 +317,12 @@ app.onclick=e=>{
  }else if(a.startsWith('tab-')){filter=a.slice(4);render()}
  else if(a==='manage')manage(c)
  else if(a==='unarchive')unarchive(c)
+ else if(a==='cn'&&!c.end)openClinical(c)
  else if(a==='ward'&&!c.end)writeWard(c)
  else if(a==='note'||a==='editNote'){
    const n=c.notes.find(x=>x.id===b.dataset.id)
-   if(n?.ward)writeWard(c,n)
+   if(n?.cn)openClinical(c,n)
+   else if(n?.ward)writeWard(c,n)
    else note(c,n)
  }
  else if(a==='lab'||a==='editLab')lab(c,c.labs.find(x=>x.id===b.dataset.id))
@@ -376,10 +379,10 @@ async function unarchive(c){
 }
 function settings(){
  app.innerHTML='<section class="panel stack"><h1>设置与数据</h1>'+
- '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>“写查房”可用 DeepSeek 润色指定正文。“其他病历”可选本机整理或 DeepSeek 整理。后者仅在确认后，通过腾讯云发送文书类型和口述文字。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
+ '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>“写病历”可自行编辑，也能选择一栏或单段，写明要求让 DeepSeek 修改。确认后通过腾讯云发送所选文字、栏目、文书类型、类别及修改要求。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
  '<div class="card stack pad"><h3>'+icon('lock')+'本机病例</h3><p>共 '+cases.length+' 例 · '+cases.reduce((n,c)=>n+c.notes.length,0)+' 篇病历 · '+cases.reduce((n,c)=>n+c.labs.length,0)+' 份检验</p><div class="msg">仅用于虚构资料试用。请勿输入、拍摄或导入真实患者资料。</div><p>网站需要联网登录。病例只保存在当前浏览器，不自动同步。更换浏览器、清除网站数据或使用无痕模式可能导致资料丢失。</p><p>成功登录后才能解锁当前浏览器的记录。离开时请锁定手机。退出登录会保留本机加密记录。</p><div class="tools">'+btn('backup','加密备份','down','primary')+btn('restore','从备份恢复','folder')+'</div></div>'+
- '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在床位点“写查房”，可保留前文，选择主任、主治、日常病程或会诊病情简介。诊断由你填写，病情分析每个问题写一行。点“看成稿”后可单独复制查房指示。点“记一班”，填写虚构观察和交班事项。进入详情，选择生成 ICU 病程或交班草稿，再按需录入检验或点“其他病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
- '<footer>知微 · ICU 病历助手 0.6　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
+ '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在床位点“写病历”，切换西医、中医或中西医结合，选文书类型。点“看虚构示例”试写。可直接编辑，或点“让 AI 改”核对建议后采用。在“分条查房”中可保留前文，选择主任、主治、日常病程或会诊病情简介。诊断由你填写，病情分析每个问题写一行。点“看成稿”后可单独复制查房指示。点“记一班”，填写虚构观察和交班事项。进入详情，选择生成 ICU 病程或交班草稿，再按需录入检验。原口述整理在“写病历 → 更多写法”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
+   cnGuide()+'<footer>知微 · ICU 病历助手 0.7　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
 }
 async function option(a){
  if(a==='logout'){
@@ -598,6 +601,231 @@ function lab(c,old){
 
 
 
+
+function askRevision(type,profile,fieldName,original){
+ const chunks=original.split(/\r?\n/).filter(s=>s.trim())
+ if(!chunks.length){toast('先填写准备修改的文字');return Promise.resolve(null)}
+ return new Promise(resolve=>{
+   let chosen,answer=null,next='',timer,ctrl,request='',base='',ended=false
+   dialog.classList.add('aiDialog','revise')
+   const prompts=['精简重复表述','按病程语气润色','保留原意，分段更清楚','突出较前变化']
+   const cancel=()=>dialog.close()
+   function form(again=false){
+     dialog.innerHTML='<div class="aiBody"><h2 id="prompt">让 DeepSeek 修改</h2><small>'+esc(clinical.disciplines[profile])+' · '+esc(types[type])+' · '+esc(fieldName)+'</small>'+
+       (again?'<b>在上一版建议上继续改</b>':'<label>修改范围<select id="revScope"><option value="all">本栏全部</option>'+chunks.map((s,i)=>'<option value="'+i+'">仅第 '+(i+1)+' 段 · '+esc(s.slice(0,15))+'</option>').join('')+'</select></label>')+
+       '<label>希望怎么改？'+area('revPrompt','','例如 精简为两句，保留数值和待回报的结果',2)+'</label>'+
+       '<div class="revChips">'+prompts.map((p,i)=>'<button class="subtle" data-pick="'+i+'">'+p+'</button>').join('')+'</div>'+
+       '<div class="aiBox"><b>将发送的文字</b><pre id="revSource"></pre></div>'+
+       '<small>腾讯云将上方文字、修改要求和文书类别、类型及栏目发给 DeepSeek。每次确认发送均可能计费。</small>'+
+       '<label class="labcheck"><input type="checkbox" id="revFiction">我确认仅含虚构资料，无患者身份信息</label>'+
+       '<div class="msg" id="revError" role="alert"></div></div><div class="tools"><button id="revCancel">取消</button><button class="primary" disabled id="revGo">确认发送</button></div>'
+     const cmd=$('revPrompt'),box=$('revFiction'),send=$('revGo')
+     cmd.maxLength=250
+     const valid=()=>{send.disabled=!box.checked||!cmd.value.trim()||!base.trim()||base.length>3600}
+     function update(){
+       if(!again){chosen=clinical.selectText(original,$('revScope').value);base=chosen.source}
+       $('revSource').textContent=base
+       $('revError').textContent=base.length>3600?'本次超过 3600 字，请改选单段。':''
+       box.checked=false;valid()
+     }
+     update()
+     if(!again)$('revScope').onchange=update
+     $('revCancel').onclick=cancel
+     box.onchange=valid;cmd.oninput=valid
+     dialog.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{cmd.value=prompts[+b.dataset.pick];valid()})
+     send.onclick=async()=>{
+       if(send.disabled)return
+       const text=base,command=cmd.value.trim()
+       send.disabled=true;send.textContent='修改中…'
+       dialog.querySelectorAll('select,input,textarea,[data-pick]').forEach(b=>b.disabled=true)
+       $('revCancel').textContent='停止等待'
+       $('revError').textContent='已提交。停止等待无法撤回已发出的请求。'
+       ctrl=new AbortController();timer=setTimeout(()=>ctrl.abort(),35000)
+       try{
+         const result=await account.revise(type,text,{profile,field:fieldName,command},ctrl.signal)
+         if(ended||!dialog.open||!send.isConnected||ctrl.signal.aborted)return
+         const proposed=result.parts.map(p=>p.v).join('\n')
+         if(result.pending?.length||!proposed.trim())throw Error('有原句未核对，保留原稿。')
+         next=proposed;request=command;show()
+       }catch(e){
+         if(!ended&&send.isConnected){
+           $('revError').textContent=ctrl.signal.aborted?'超时，原文未变。':e.message
+           $('revCancel').textContent='返回原稿'
+           dialog.querySelectorAll('select,input,textarea,[data-pick]').forEach(b=>b.disabled=false)
+           box.checked=false;send.textContent='确认发送';valid()
+         }
+       }finally{clearTimeout(timer)}
+     }
+     dialog.scrollTop=0
+   }
+   function show(){
+     const a=Array.from(chosen.source),b=Array.from(next)
+     let i=0,j=0
+     while(i<Math.min(a.length,b.length)&&a[i]===b[i])i++
+     while(j<Math.min(a.length,b.length)-i&&a.at(-1-j)===b.at(-1-j))j++
+     const mark=t=>esc(t.slice(0,i).join(''))+'<mark>'+esc(t.slice(i,t.length-j).join(''))+'</mark>'+esc(t.slice(t.length-j).join(''))
+     dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对修改</h2><small>'+esc(request)+'</small><div class="aiBox"><b>原稿</b><pre>'+mark(a)+'</pre><b>建议稿</b><pre>'+mark(b)+'</pre></div><p>'+(chosen.source===next?'文字没有变化。':'标色为变动所在范围，请逐句核对。')+'其他段落保持原样。</p></div>'+
+       '<div class="tools"><button id="revCancel">保留原稿</button><button id="revAgain">再改一版</button><button id="revAdopt" class="primary">采用修改</button></div>'
+     $('revCancel').onclick=cancel
+     $('revAgain').onclick=()=>{base=next;form(true)}
+     $('revAdopt').onclick=()=>{answer=clinical.apply(original,chosen,next);dialog.close()}
+     dialog.scrollTop=0
+   }
+   dialog.onclose=()=>{ended=true;clearTimeout(timer);ctrl?.abort();dialog.classList.remove('aiDialog','revise');dialog.replaceChildren();resolve(answer)}
+   form();dialog.showModal()
+ })
+}
+function cnGuide(){
+ return '<details class="cnGuide"><summary>国家规范与湖南质控依据</summary><div class="stack"><p>按可查的国家住院病历规范提供栏目提示。中西医结合病历参照中医规范。湖南省《医疗纠纷预防与处理办法》第十六条要求依照国家卫生健康行政部门规定书写并保管病历。未核实到更新的全省统一文书模板。</p><p>湖南质控提示　核对本次记录的时点、病情变化与处理依据，尤其留意首次病程、上级查房、阶段小结和出院记录。引用旧资料时核实时间及当前状态。</p><p>排版、空栏提示和 AI 修改是辅助功能。正式病历需依本院现行规程，在授权系统内落实身份、时间、记录者和签名等要求。这里只用虚构资料。</p>'+
+   clinical.references.map(([name,href,desc])=>'<div><a target="_blank" rel="noopener noreferrer" href="'+href+'">'+esc(name)+' ↗</a><small>'+esc(desc)+'</small></div>').join('')+'</div></details>'
+}
+
+function openClinical(c,old){
+ const locked=!!c.end
+ let type=old?.type??2,d=old?structuredClone(old.cn):clinical.create(),time=old?.time||stamp()
+ let preview=locked||!!old,reviewed=!!old?.done,touched=false
+ const click=(id,label,cls='',i='')=>btn('cnAction',label,i,cls,id)
+ const editing=()=>{
+   dirty=touched=true;reviewed=false
+   if($('cnChecked'))$('cnChecked').checked=false
+   clearCopy($('cnCopy'))
+ }
+ const warnings=()=>ward.warnings(c,d,time)
+ function ready(){
+   if(!time||time.slice(0,10)<c.start||time>stamp()||c.end&&time.slice(0,10)>c.end){toast('请核对记录时间，不能早于入院或晚于当前时间');return false}
+   if(warnings().length){toast('引用已变更，请返回编辑，撤回旧资料后重新选取');return false}
+   if(!clinical.freeText(type,d)){toast('请先写入正文');return false}
+   return true
+ }
+ function draw(anchor){
+   const fields=clinical.template(type,d.profile),parts=clinical.output(type,d)
+   const disciplines=Object.entries(clinical.disciplines)
+   const head='<div class="cnHead stack">'+(locked?'<b>'+clinical.disciplines[d.profile]+' · '+types[type]+'</b>':
+     '<div class="cnModes" role="group" aria-label="病历类别">'+disciplines.map(([key,label])=>'<button data-mode="'+key+'" aria-pressed="'+(key===d.profile)+'">'+label+'</button>').join('')+'</div>'+
+     '<div class="cnWhen"><label>文书类型<select id="cnType">'+clinical.order.map(t=>'<option value="'+t+'" '+(t===type?'selected':'')+'>'+types[t]+'</option>').join('')+'</select></label>'+field('记录时间','cnTime',time,'datetime-local','min="'+c.start+'T00:00" max="'+stamp()+'"')+'</div>')+
+     '<div class="cnAdvice">'+clinical.tips(type,d.profile).map(t=>'<div>'+esc(t)+'</div>').join('')+'</div></div>'
+   const options=locked?'':'<div class="row cnOptions"><div class="cnModes"><button id="cnFlow" aria-pressed="'+(d.layout==='flow')+'">连续病程</button><button id="cnTitles" aria-pressed="'+(d.layout==='titles')+'">分栏标题</button></div>'+
+     (!preview?click('cnDemo','看虚构示例','text'):'')+'</div>'+
+     (d.undo.length?click('cnUndo','撤销上次 AI 修改 · '+d.undo[0].k,'text'):'')
+   const edit=fields.map(({k,hint},i)=>{
+     const tools=clinical.canEdit(k)?click('cnAI'+i,'让 AI 改','cnAI'):''
+     return '<section class="cnPart" id="cnPart'+i+'"><div class="row"><label for="cnText'+i+'">'+esc(k)+'</label>'+tools+'</div><small>'+esc(hint)+'</small>'+
+       area('cnText'+i,d.values[k]||'',k,['病情变化','现病史','病例特点','诊疗经过','分析与处理'].includes(k)?4:2)+'</section>'
+   }).join('')
+   const view='<div class="wPaper cnPaper"><small id="cnStamp">'+esc(display(time))+'　'+types[type]+'</small>'+
+     parts.map(p=>'<pre>'+esc(p.v)+'</pre>').join('')+'</div>'+
+     (locked?'':'<div class="cnJump"><small>逐栏修改</small>'+fields.map(({k},i)=>click('cnJump'+i,k,'subtle')).join('')+'</div>')
+   const shortcuts=old||preview?'':'<details class="cnGuide"><summary>更多写法</summary><div class="tools">'+click('cnWard','原分条查房格式')+click('cnLegacy','口述分栏整理')+'</div></details>'
+   open(locked?'查看病历':preview?'核对成稿':old?'修改病历':'写病历',
+     (preview?'<details class="cnGuide"><summary>'+clinical.disciplines[d.profile]+' · '+types[type]+'　'+(locked?'书写提示':'时间与格式')+'</summary>'+head+options+'</details>':head+options)+(preview?view:'<div id="cnSources"></div><div class="cnFields">'+edit+'</div>')+
+     '<div id="cnGaps" class="msg hideEmpty"></div>'+
+     (locked?'':'<label class="labcheck"><input type="checkbox" id="cnChecked" '+(reviewed?'checked':'')+'>我已逐项核对内容、时间及来源</label>')+
+     shortcuts+cnGuide()+(old&&!locked?click('cnDelete','删除这篇病历','text red'):''),
+     (preview?click('cnCopy','复制全文','','copy'):'')+(locked?'':click('cnView',preview?'自己改':'看成稿',preview?'':'subtle')+click('cnSave',reviewed?'保存病历':'保存草稿','primary')),
+     titleOf(c)+' · 仅限虚构资料')
+   dirty=touched
+   function check(){
+     $('cnGaps').textContent=[...warnings(),...clinical.gaps(type,d)].join('　')
+     if(!locked)$('cnSave').textContent=reviewed?'保存病历':'保存草稿'
+   }
+   check()
+   if($('cnCopy'))$('cnCopy').onclick=()=>{if(ready())copy(full({time,type,cn:d,parts}),$('cnCopy'))}
+   if(locked)return
+   async function switchTo(next,mode){
+     if(next===type&&mode===d.profile)return
+     const {removed,fresh}=clinical.change(d,next,mode)
+     if(removed.length&&!await ask('部分栏目无法保留','切换后会移除“'+removed.join('、')+'”的内容和相关历史。同名栏目保留，请重新核对。','切换并移除','保留原稿')){
+       $('cnType').value=type;dirty=touched;return
+     }
+     if(next!==type)fresh.layout=clinical.create(next,mode).layout
+     type=next;d=fresh;preview=false;editing();draw()
+   }
+   sheet.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>switchTo(type,b.dataset.mode))
+   $('cnType').onchange=e=>switchTo(+e.target.value,d.profile)
+   $('cnTime').oninput=e=>{time=e.target.value;editing();check();if(preview){$('cnStamp').textContent=display(time)+'　'+types[type]}else sources()}
+   $('cnFlow').onclick=()=>{d.layout='flow';editing();draw()}
+   $('cnTitles').onclick=()=>{d.layout='titles';editing();draw()}
+   $('cnView').onclick=()=>{if(!preview&&!ready())return;preview=!preview;draw()}
+   $('cnChecked').onchange=e=>{reviewed=e.target.checked;dirty=touched=true;check()}
+   $('cnSave').onclick=async()=>{
+     if(!ready())return
+     const n={id:old?.id||uid(),type,time,cn:structuredClone(d),input:'',parts:clinical.output(type,d),done:reviewed,pending:[],
+       refs:d.links.filter(x=>x.kind==='lab').map(x=>x.id),shiftRefs:d.links.filter(x=>x.kind==='shift').map(x=>x.id)}
+     if(!clinical.valid(n))return toast('内容过长，请拆分后保存')
+     if(old)Object.assign(old,n);else c.notes.push(n)
+     selected=c.id;filter=page==='review'?'pending':'notes'
+     close();await changed(reviewed?'病历已保存':'草稿已保存到待核对')
+   }
+   if(old)$('cnDelete').onclick=async()=>{
+     if(!await ask('删除这篇病历？','将同时移除本篇的修改历史，原始观察和检验仍保留。','删除'))return
+     c.notes=c.notes.filter(n=>n.id!==old.id);close();await changed('已删除病历')
+   }
+   if($('cnUndo'))$('cnUndo').onclick=async()=>{
+     if(!await ask('撤销上次采用的 AI 修改？','该栏恢复到采用修改之前。之后对该栏的手工改动也会被替换。','撤销'))return
+     const last=d.undo.shift();d.values[last.k]=last.v;editing();draw(last.k)
+   }
+   if(preview){
+     fields.forEach(({k},i)=>$('cnJump'+i).onclick=()=>{preview=false;draw(k)})
+     return
+   }
+   if(!old){
+     const leave=async fn=>{if(!clinical.freeText(type,d)||await ask('切换写法？','当前未保存内容不会转入其他编辑器。','放弃并切换'))fn(c)}
+     $('cnWard').onclick=()=>leave(writeWard)
+     $('cnLegacy').onclick=()=>leave(note)
+   }
+   $('cnDemo').onclick=async()=>{
+     if((old||clinical.freeText(type,d))&&!await ask('换成虚构片段？','会替换当前内容、引用与修改历史。保存前不改变已存病历。','使用示例'))return
+     d=clinical.example(type,d.profile);editing();draw();toast('已载入虚构片段，仅演示写法')
+   }
+   fields.forEach(({k},i)=>{
+     const input=$('cnText'+i),ai=$('cnAI'+i)
+     input.maxLength=60000
+     input.oninput=()=>{d.values[k]=input.value;editing();check()}
+     if(ai)ai.onclick=async()=>{
+       const before=input.value
+       if(!before.trim())return toast('请先填写“'+k+'”')
+       if(!ready())return
+       const next=await askRevision(type,d.profile,k,before)
+       if(!next||next===before||!input.isConnected||input.value!==before)return
+       if(next.length>60000)return toast('文字过长，请拆分修改')
+       clinical.saveUndo(d,k);d.values[k]=next;editing();draw(k)
+     }
+   })
+
+   function sources(){
+     const box=$('cnSources')
+     const names=fields.map(x=>x.k)
+     const pool=ward.choices(c,time).filter(s=>!d.links.some(x=>x.id===s.id))
+     const targets=names.filter(k=>['病情变化','辅助检查','补充病史及体征','目前情况','诊疗经过','入院情况','病例特点','现病史'].includes(k))
+     if(!d.links.length&&(!targets.length||!pool.length)){box.innerHTML='';return}
+     const was=box.querySelector('details')?.open
+     box.innerHTML='<details class="cnGuide" '+(was||warnings().length?'open':'')+'><summary>引用观察或检验 · 已选 '+d.links.length+'</summary><small>只列出记录时间前已有的资料，核对后再写入。</small>'+
+       d.links.map((x,i)=>'<div class="row"><small class="fill">'+esc(x.k+' · '+x.text)+'</small>'+click('cnUnlink'+i,'撤回','text red')+'</div>').join('')+
+       (targets.length&&pool.length?'<label>写入栏目<select id="cnTarget">'+targets.map(k=>'<option>'+k+'</option>').join('')+'</select></label>'+
+        pool.map((x,i)=>'<div class="row"><small class="fill">'+esc(x.text)+'</small>'+click('cnLink'+i,'引用','text')+'</div>').join(''):'')+'</details>'
+     d.links.forEach((x,i)=>$('cnUnlink'+i).onclick=async()=>{
+       const value=d.values[x.k]||'',changed=value.split(x.text).length!==2||d.undo.some(u=>u.k===x.k)
+       if(!await ask('撤回引用？',changed?'该栏曾被改写或无法定位原文。撤回将清空“'+x.k+'”及该栏全部引用和改写历史。其他栏目保留。':'将从“'+x.k+'”中去掉这条原文，其他手工改动请再核对。',changed?'清空该栏':'撤回'))return
+       if(changed){d.values[x.k]='';d.links=d.links.filter(l=>l.k!==x.k);d.undo=d.undo.filter(u=>u.k!==x.k)}
+       else{d.values[x.k]=value.replace(x.text,'').replace(/\n{3,}/g,'\n\n').trim();d.links.splice(i,1)}
+       editing();draw(x.k)
+     })
+     if(!targets.length)return
+     pool.forEach((x,i)=>$('cnLink'+i).onclick=()=>{
+       const k=$('cnTarget').value
+       if(x.kind==='lab'&&d.links.some(l=>l.kind==='lab'&&l.title===x.title&&l.time===x.time))return toast('同一时间的同名检验只能引用一份')
+       d.links.push({...x,k});d.values[k]=[d.values[k],x.text].filter(Boolean).join('\n')
+       d.undo=d.undo.filter(u=>u.k!==k)
+       editing();draw(k)
+     })
+   }
+   sources()
+   const idx=fields.findIndex(x=>x.k===anchor)
+   if(idx>=0)$('cnPart'+idx).scrollIntoView({block:'center'})
+ }
+ draw()
+}
+
 function writeWard(c,old,initial=4){
  const locked=!!c.end
  let type=old?.type??initial,f=old?structuredClone(old.ward):ward.blank(),time=old?.time||stamp()
@@ -727,22 +955,12 @@ function writeWard(c,old,initial=4){
      f.body=f.prior;f.prior='';notes=notes.filter(x=>!x.startsWith('润色时未采用'));draw();editing()
    }
    $('wAI').onclick=async e=>{
-     const me=e.currentTarget,input=f.body.trim()
-     if(!input)return toast('请先填写'+formLabel)
-     if(input.length>3600)return toast('本次最多 3600 字，请分段处理')
+     const me=e.currentTarget,input=f.body
      if(!mayUse())return
-     me.disabled=true
-     try{
-       if(!account.configured()&&!await account.refresh())return toast('DeepSeek 尚未配置，可用本机排版')
-       if(!me.isConnected||dialog.open||input!==f.body.trim())return
-       const res=await propose(type,input,true)
-       if(!res||!me.isConnected)return
-       f.prior=f.body
-       f.body=res.parts.map(p=>p.v).join('\n')
-       notes=[...notes.filter(x=>!x.startsWith('润色时未采用')),...res.pending.map(t=>'润色时未采用，请核对原句　'+t)]
-       preview=true;draw();editing()
-     }catch(e){toast(e.message)}
-     finally{me.disabled=false}
+     const res=await askRevision(type,'west',formLabel,input)
+     if(!res||!me.isConnected||f.body!==input||res===input)return
+     f.prior=f.body;f.body=res;notes=notes.filter(x=>!x.startsWith('润色时未采用'))
+     preview=true;draw();editing()
    }
    $('wNext').onclick=async()=>{
      if(!preview)return view()
@@ -817,7 +1035,7 @@ function note(c,old,appendId,prepared){
  const start=appendId?c.labs.find(l=>l.id===appendId):null
  if(start&&start.time<=n.time){n.refs=[start.id];n.parts=[{k:'辅助检查',v:labText([start])}]}
  const button=(id,txt,cls,i)=>btn(id,txt,i,cls,id)
- const fields='<div class="two when"><label>文书类型<select id="kind">'+types.map((t,i)=>'<option '+(i===n.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('记录时间','noteDate',n.time,'datetime-local')+'</div>'
+ const fields='<div class="two when"><label>文书类型<select id="kind">'+types.slice(0,10).map((t,i)=>'<option '+(i===n.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('记录时间','noteDate',n.time,'datetime-local')+'</div>'
  const intake='<details id="inputBox" '+(old||prepared?'':'open')+'><summary>病情口述与原文</summary><div class="stack"><small>可直接粘贴或点下面的输入框，用手机输入法语音口述。说出主诉、舌脉、查房意见等，按句号分句。</small>'+area('narrative',n.input,'今天有什么变化？可说“今天气促减轻。舌淡，苔白。主任要求明日复查血常规。”',4)+'<div class="aiRow">'+button('speak','口述输入','plain','mic')+button('sample','填入示例','plain')+'</div><div class="aiRow">'+button('sort','本机整理','subtle','doc')+button('ai','DeepSeek 整理','primary')+'</div><small id="aiState">'+(account.configured()?'DeepSeek 发送前可预览。所有草稿都需人工核对。':'本机整理可直接使用。DeepSeek 待电脑端配置。')+'</small></div></details>'
  open(old||prepared?types[n.type]:'写病历',fields+
  (n.icuRef?'<div class="msg good">本机草稿按生成时的观察与任务整理，后续变更不会自动改写正文。请核对来源时间和未完成事项。重新整理口述会替换正文。</div>':'')+
@@ -854,6 +1072,15 @@ function note(c,old,appendId,prepared){
      const fit=()=>{a.style.height='auto';a.style.height=(a.scrollHeight+3)+'px'}
      fit()
      a.oninput=()=>{p.v=a.value;fit();clearCopy(b);invalidate()}
+     if(!readOnly&&clinical.canEdit(p.k)){
+       const ai=document.createElement('button')
+       ai.textContent='让 AI 改';ai.className='cnAI';b.before(ai)
+       ai.onclick=async()=>{
+         const before=a.value,res=await askRevision(n.type,[7,8,9].includes(n.type)?'west':'mix',p.k,before)
+         if(!res||res===before||a.value!==before||!ai.isConnected)return
+         a.value=res;a.oninput()
+       }
+     }
      b.onclick=()=>{
        if(!readOnly&&p.k==='辅助检查'&&n.refs.some(id=>c.labs.find(l=>l.id===id)?.time>n.time))return toast('请先核对检验时间')
        copy(p.v,b)

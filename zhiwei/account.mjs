@@ -57,3 +57,4 @@ export async function login(app){
    }
  })
 }
+export async function revise(type,text,revision,signal){return post('compose',{type,text,revision,simulated:true,confirm:true},signal)}

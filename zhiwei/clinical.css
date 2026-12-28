@@ -1,0 +1,34 @@
+.cnModes{display:flex;padding:4px;border-radius:13px;background:var(--faint);gap:2px}
+.cnModes button{flex:1;background:transparent;color:var(--muted);padding:7px 10px;min-height:38px;white-space:nowrap;border:0;box-shadow:none;font-size:.94rem}
+.cnModes [aria-pressed=true]{background:var(--paper);color:var(--accent);box-shadow:0 1px 4px #123a3622}
+.cnWhen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+.cnWhen input,.cnWhen select,.cnWhen label{min-width:0;max-width:100%;font-size:.92rem}
+.cnAdvice{font-size:.9rem;line-height:1.6;border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+.cnAdvice div+div{margin-top:4px}
+.cnOptions{flex-wrap:wrap;gap:5px}
+.cnOptions .text{font-size:.9rem}
+.cnGuide{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px 14px;line-height:1.55}
+.cnGuide summary{font-weight:600;cursor:pointer}
+.cnGuide small,.cnPart small,.cnPaper small{display:block;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.cnGuide .row,.cnGuide label,.cnGuide summary+*{margin-top:12px}
+.cnGuide a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.cnPart{padding:12px 0;border-top:1px solid var(--line)}
+.cnPart label{font-size:1rem;font-weight:650;color:inherit}
+.cnPart small{margin:4px 0 8px}
+.cnPart textarea{resize:vertical;line-height:1.65}
+.cnPart textarea::placeholder{opacity:.66}
+.cnPart:focus-within label{color:var(--accent)}
+.cnAI{font-size:.88rem;min-height:36px;background:var(--faint);color:var(--accent);border-color:transparent}
+.cnJump,.revChips{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.cnJump button,.revChips button{font-size:.84rem;padding:6px 10px;min-height:36px}
+.cnPaper small{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+#cnSources:empty{display:none}
+#question.revise[open]{max-height:92vh;max-height:92dvh;overflow-y:auto}
+#question.revise .aiBody{overflow:visible;max-height:none}
+#question.revise .aiBox{max-height:30vh;overflow:auto}
+#question.revise .aiBox pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+#question.revise mark{background:#fff0aa;color:#473510}
+#question.revise .tools{position:sticky;bottom:0;background:var(--paper);padding-block:10px;display:flex;gap:5px}
+#question.revise .tools button{flex:auto;padding-inline:6px}
+@media(max-width:490px){.cnWhen{grid-template-columns:minmax(0,1fr);gap:8px}.cnPart{padding:10px 0}.cnModes button{font-size:.91rem;padding-inline:8px}.cnHead.stack{gap:10px}.cnOptions .text{padding-inline:4px}}
+@media(max-width:355px){.cnModes button{font-size:.85rem;padding-inline:6px}}

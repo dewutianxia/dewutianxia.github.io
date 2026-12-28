@@ -1,5 +1,5 @@
-import {display,stamp,available} from './core.mjs?v=6'
-import {order,block,groups} from './icu.mjs?v=6'
+import {display,stamp,available} from './core.mjs?v=7'
+import {order,block,groups} from './icu.mjs?v=7'
 
 export const labels=['一','二','三','四','五','六','七','八']
 export const modes={4:'主任医师查房',3:'主治医师查房',2:'日常病程',9:'会诊病情简介'}
