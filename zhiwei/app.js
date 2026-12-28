@@ -1,0 +1,685 @@
+import * as account from './account.mjs'
+import {numericView} from './verify.mjs'
+
+import {uid,stamp,dayNum,display,types,sections,compose,formatLab,missing,noteText,full,labText,available,labKey,examples} from './core.mjs'
+import * as vault from './storage.mjs'
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replace(/[<>&'"]/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[ch]))
+const icons={
+ moon:'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
+ eye:'M3 3l18 18M9 5.5c5-1.5 10 1.5 13 6.5a15 15 0 0 1-3 4M6 6.5A15 15 0 0 0 2 12c3 5 9 9 15 6M10 10a3 3 0 0 0 4 4',
+ folder:'M2.5 6a2 2 0 0 1 2-2h5l2.5 3h7.5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2Z M3 10h18',
+ check:'M7 3h10a2 2 0 0 1 2 2v15H5V5a2 2 0 0 1 2-2Z M9 3v3h6V3 M8.5 13l2.5 2.5 4.5-5',
+ archive:'M3 4h18v5H3zM5 9v11h14V9m-9 4h4',settings:'M4 7h7m5 0h4M4 17h3m5 0h8M16 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M12 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+ plus:'M12 4v16M4 12h16', search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+ doc:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h5',pen:'M15 5l4 4m-16 12 4-1L21 6l-3-3L4 17zM13 21h8',
+ lab:'M8 3h8M10 3v7l-6 9a1.5 1.5 0 0 0 1.4 2h13.2a1.5 1.5 0 0 0 1.4-2l-6-9V3M8 14h8',
+ close:'M6 6l12 12M6 18 18 6',back:'M15 5l-7 7 7 7',camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1m-7 8v3',
+ copy:'M8 8h12v13H8z M4 16V3h11',down:'M12 3v13m-5-5 5 5 5-5M4 17v4h16v-4',
+ lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',more:'M5 12h.1m6.9 0h.1m6.9 0h.1'
+}
+function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3.6:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
+const btn=(a,t,i='',cls='',id='')=>'<button type="button" data-a="'+a+'" class="'+cls+'" '+(id?'id="'+id+'"':'')+'>'+(i?icon(i):'')+t+'</button>'
+const tag=(s,cls='')=>'<span class="badge '+cls+'">'+esc(s)+'</span>'
+const field=(l,id,v='',t='text',attr='')=>'<label>'+l+'<input autocomplete="off" type="'+t+'" id="'+id+'" value="'+esc(v)+'" '+attr+'></label>'
+const area=(id,v,ph,rows=4)=>'<textarea id="'+id+'" aria-label="'+esc(ph)+'" autocomplete="off" spellcheck="false" rows="'+rows+'" placeholder="'+esc(ph)+'">'+esc(v)+'</textarea>'
+const empty=(s,act='')=>'<div class="empty">'+icon('folder')+'<p>'+s+'</p>'+act+'</div>'
+let closing=false
+let cases=[],page='home',selected='',filter='all',query='',detail=false,volatile=false,ready=false,tm,cleanup,dirty=false,saved=Promise.resolve()
+const sheet=$('sheet'),app=$('app'),dialog=$('question'),small=matchMedia('(max-width:830px)')
+function toast(text){
+ const el=$('toast')
+ clearTimeout(tm)
+ el.textContent=text
+ if(el.showPopover){el.setAttribute('popover','manual');if(!el.matches(':popover-open'))el.showPopover()}
+ tm=setTimeout(()=>{if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover();el.textContent=''},2900)
+}
+function ask(title,desc,yes='确定',no='取消'){
+ return new Promise(ok=>{
+  dialog.innerHTML='<h2 id="prompt">'+esc(title)+'</h2><p>'+esc(desc)+'</p><div class="tools">'+btn('no',no,'','','no')+btn('yes',yes,'','primary','yes')+'</div>'
+  dialog.returnValue=''
+  dialog.onclose=()=>ok(dialog.returnValue==='yes')
+  $('yes').onclick=()=>dialog.close('yes');$('no').onclick=()=>dialog.close('no');dialog.showModal()
+ })
+}
+async function copy(text,button){
+ if(!text.trim())return toast('暂无可复制的正文')
+ try{
+   await navigator.clipboard.writeText(text)
+   if(button?.isConnected){button.dataset.previous??=button.innerHTML;button.textContent='已复制'}
+   toast('已复制，请核对粘贴结果')
+ }catch{
+   dialog.innerHTML='<h2 id="prompt">请手动复制</h2>'+area('manual',text,'待复制文字',7)+btn('return','返回','','primary','return')
+   $('return').onclick=()=>dialog.close();dialog.showModal();$('manual').readOnly=true;$('manual').select()
+ }
+}
+function clearCopy(b){if(b?.dataset.previous){b.innerHTML=b.dataset.previous;delete b.dataset.previous}}
+function remember(){
+ if(volatile)return Promise.resolve(false)
+ const snapshot=structuredClone(cases)
+ saved=saved.then(()=>vault.save(snapshot)).then(()=>true).catch(e=>{
+   $('warning').textContent='保存未成功。'+(e.message.includes('另一个页面')?e.message:'请保留此页并立即导出备份。')
+   return false
+ })
+ return saved
+}
+async function changed(msg){
+ const ok=await remember()
+ render()
+ toast(ok?msg:volatile?'仅本次打开有效':'未写入本机，请导出备份')
+}
+function open(title,inner,foot='',subtitle=''){
+ cleanup?.();cleanup=null;dirty=false
+ sheet.innerHTML='<div class="top row"><div class="fill"><h2 id="heading">'+esc(title)+'</h2>'+(subtitle?'<div class="meta">'+esc(subtitle)+'</div>':'')+'</div><button class="plain square" id="exit" aria-label="关闭">'+icon('close')+'</button></div><div class="content" id="bodyBox"><div class="stack">'+inner+'</div></div>'+(foot?'<div class="bottom tools">'+foot+'</div>':'')
+ if(!sheet.open){history.pushState({dialog:true,fromList:!detail},'');sheet.showModal()}
+ $('exit').onclick=()=>cancel()
+ sheet.oninput=()=>{dirty=true}
+ $('bodyBox').scrollTop=0
+}
+function close(pop=true){
+ cleanup?.();cleanup=null;dirty=false;sheet.close();sheet.replaceChildren()
+ if(pop&&history.state?.dialog){
+   if(detail&&history.state?.fromList){history.replaceState({detail:true},'');return}
+   closing=true;history.back()
+ }
+}
+async function cancel(pop=true){
+ if(dirty&&!await ask('放弃这次修改？','尚未保存的编辑将丢失。','放弃修改','继续编辑')){
+   if(!pop)history.pushState({dialog:true},'')
+   return
+ }
+ close(pop)
+}
+sheet.oncancel=e=>{e.preventDefault();cancel()}
+window.addEventListener('beforeunload',e=>{if(dirty&&sheet.open){e.preventDefault();e.returnValue=''}})
+window.onpopstate=()=>{if(closing){closing=false;return}if(dialog.open){dialog.close();if(sheet.open)history.pushState({dialog:true},'');return}if(sheet.open)cancel(false);else if(detail){detail=false;render()}}
+function setTheme(on){document.documentElement.classList.toggle('dark',on);$('theme').innerHTML=icon(on?'sun':'moon');$('theme').title=on?'日间模式':'夜间模式';$('theme').setAttribute('aria-label',$('theme').title)}
+setTheme(matchMedia('(prefers-color-scheme: dark)').matches)
+try{const mode=localStorage.getItem('zw-theme');if(mode)setTheme(mode==='dark')}catch{}
+$('theme').onclick=()=>{setTheme(!document.documentElement.classList.contains('dark'));try{localStorage.setItem('zw-theme',document.documentElement.classList.contains('dark')?'dark':'light')}catch{}}
+$('hide').innerHTML=icon('eye')
+function shield(){if(!$('shield').open)$('shield').showModal()}
+$('hide').onclick=shield;$('show').onclick=()=>$('shield').close()
+$('shield').oncancel=e=>e.preventDefault()
+let hiddenAt=0
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>120000)shield()})
+function titleOf(c){return (c.bed?c.bed+' 床 · ':'')+c.name}
+function day(c){const n=dayNum(c.end||stamp(),c.start);return c.end?'住院 '+n+' 天':'住院第 '+n+' 天'}
+const pendingCount=c=>c.notes.filter(n=>!n.done).length
+const byTime=(a,b)=>b.time.localeCompare(a.time)
+function getList(){
+ const term=query.trim().toLowerCase()
+ return cases.filter(c=>(page==='archive'?c.end:!c.end)&&(page!=='review'||pendingCount(c))&&(!term||[c.bed,c.name,c.tag,c.start,...c.notes.map(n=>types[n.type]+noteText(n)),...c.labs.map(l=>l.title+l.text)].join(' ').toLowerCase().includes(term)))
+ .sort((a,b)=>page==='archive'?b.end.localeCompare(a.end):a.bed.localeCompare(b.bed,'zh',{numeric:true})||b.start.localeCompare(a.start))
+}
+function card(c){
+ const count=pendingCount(c),review=count&&!c.end
+ return '<div class="person '+(selected===c.id?'chosen':'')+'" data-case="'+c.id+'"><button data-a="select" class="mainhit"><span class="bed">'+esc(c.bed||'—')+'<small>床位</small></span><span class="fill"><span class="name">'+esc(c.name)+(c.demo?tag('示例','neutral'):'')+'</span><span class="preview" style="display:block">'+esc(c.tag||(c.end?'出院 '+c.end:'入院 '+c.start))+'</span></span>'+(review?tag(count+' 待核对','amber'):tag(c.end?'已归档':c.notes.length?'已核对':'新入院',c.end?'neutral':''))+'</button><div class="row subrow"><small>'+day(c)+' · '+c.notes.length+' 篇</small>'+(c.end?btn('select','查看归档','','text'):('<div class="actions mobile">'+btn('lab','检验','lab','text')+btn('note','写病历','pen','text')+'</div><small class="desktop">'+c.labs.length+' 份检验</small>'))+'</div></div>'
+}
+function feed(c){
+ const items=[...c.notes,...c.labs].filter(x=>filter==='all'||(filter==='lab'?!x.parts:filter==='notes'?x.parts:x.parts&&!x.done)).sort(byTime)
+ let last='',html=''
+ for(const x of items){
+   const date=x.time.slice(0,10),isNote=!!x.parts
+   if(last!==date){html+='<h3>'+esc(date)+'　·　第 '+dayNum(date,c.start)+' 天</h3>';last=date}
+   html+='<div class="entry"><div class="glyph '+(isNote?'':'lab')+'">'+icon(isNote?'doc':'lab')+'</div><div class="fill"><button class="hit" data-a="'+(isNote?'editNote':'editLab')+'" data-id="'+x.id+'"><span class="row"><span><b>'+esc(isNote?types[x.type]:x.title)+'</b> '+(isNote?(x.done?tag('已核对'):tag('待核对','amber')):'')+'</span><time>'+esc(x.time.slice(11))+'</time></span><span class="summary">'+esc(isNote?noteText(x)||x.input:x.text)+'</span></button></div></div>'
+ }
+ return html||empty(filter==='all'?'暂无记录，可先写入院记录。':'这项筛选下没有记录')
+}
+function timeline(c){
+ if(!c)return '<div class="card desktop">'+empty('选一个病例查看住院时间线')+'</div>'
+ const actions=c.end?btn('unarchive','恢复在院','folder','primary'):btn('note','写病历','pen','primary')+btn('lab','录入检验','lab')
+ return '<article class="card '+(detail?'':'desktop')+'" data-case="'+c.id+'"><div class="tilehead"><div class="row"><div><div class="name"><h2>'+esc(titleOf(c))+'</h2>'+(c.demo?tag('示例'):'')+'</div><div class="tags">'+esc(c.start)+' 入院　'+(c.end?esc(c.end)+' 出院':day(c))+'</div></div><button class="square" data-a="manage" aria-label="管理病例">'+icon('more')+'</button></div>'+(c.tag?'<p class="meta">'+esc(c.tag)+'</p>':'')+'<div class="tools">'+actions+'</div></div><div class="tabs">'+[['all','时间线'],['notes','病历 '+c.notes.length],['lab','检验 '+c.labs.length],['pending','待核对']].map(([a,b])=>btn('tab-'+a,b,'',filter===a?'on':'')).join('')+'</div><div class="feed">'+feed(c)+'</div></article>'
+}
+function updateList(){
+ const list=getList()
+ if(!list.some(c=>c.id===selected))selected=list[0]?.id||''
+ const c=list.find(x=>x.id===selected)
+ if(!c)detail=false
+ $('list').innerHTML=list.map(card).join('')||empty(query?'没有找到匹配病例':page==='home'?'还没有在院病例':page==='review'?'在院文书已全部核对':'还没有归档病例')
+ $('right').innerHTML=timeline(c)
+}
+function render(){
+ const count=cases.filter(c=>!c.end).reduce((a,c)=>a+pendingCount(c),0)
+ const nav=[['home','病例','folder'],['review','待核对','check'],['archive','归档','archive'],['settings','设置','settings']]
+ $('nav').innerHTML=nav.map(([a,t,i])=>btn(a,t+(a==='review'&&count?'<sup>'+count+'</sup>':''),i,page===a?'on':'')).join('')
+ if(page==='settings'){settings();return}
+ const list=getList()
+ if(!list.some(c=>c.id===selected)){selected=list[0]?.id||'';detail=false}
+ const isDetail=detail&&small.matches
+ const title={home:'在院病例',archive:'出院归档',review:'待核对文书'}[page]
+ const sub=page==='review'?count+' 篇文书等待复核':page==='archive'?cases.filter(c=>c.end).length+' 次住院已归档':new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'　·　'+cases.filter(c=>!c.end).length+' 例在院'
+ app.innerHTML=(isDetail?'<div class="row headline">'+btn('back',title,'back','plain')+tag('本机试用')+'</div>':'<div class="row headline"><div><h1>'+title+'</h1><small>'+sub+'</small></div>'+(page==='home'?btn('add','新建病例','plus','primary'):'')+'</div>')+
+ '<div class="split"><aside class="side" '+(isDetail?'hidden':'')+'><div class="find">'+icon('search')+'<input type="search" aria-label="搜索病例" placeholder="搜索床号、代号、病历或检验" id="q" autocomplete="off" value="'+esc(query)+'"></div><div id="list" class="side"></div></aside><div id="right" style="min-width:0"></div></div><footer>仅用虚构资料试用 · '+(volatile?'当前浏览器无法保存':'记录保存在此浏览器')+'</footer>'
+ updateList()
+ $('q').oninput=e=>{query=e.target.value;filter=page==='review'?'pending':'all';updateList()}
+}
+small.onchange=()=>{if(ready)render()}
+function navigate(a){
+ page=a;detail=false;filter=a==='review'?'pending':'all';query='';selected='';render();window.scrollTo(0,0)
+}
+$('nav').onclick=e=>{const b=e.target.closest('[data-a]');if(b)navigate(b.dataset.a)}
+app.onclick=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return
+ const a=b.dataset.a,c=cases.find(c=>c.id===b.closest('[data-case]')?.dataset.case)
+ if(a==='add')editCase()
+ else if(a==='back'){if(history.state?.detail)history.back();else{detail=false;render()}}
+ else if(a==='select'){
+   selected=c.id;filter=page==='review'?'pending':'all';detail=small.matches
+   if(detail){history.pushState({detail:true},'');window.scrollTo(0,0)}
+   render()
+ }else if(a.startsWith('tab-')){filter=a.slice(4);render()}
+ else if(a==='manage')manage(c)
+ else if(a==='unarchive')unarchive(c)
+ else if(a==='note'||a==='editNote')note(c,c.notes.find(x=>x.id===b.dataset.id))
+ else if(a==='lab'||a==='editLab')lab(c,c.labs.find(x=>x.id===b.dataset.id))
+ else if(page==='settings')option(a)
+}
+
+function editCase(c){
+ open(c?'编辑病例':'新建病例',
+ '<div class="msg good">模拟试用，请用代号，不要填写真实身份资料。</div><div class="two">'+field('病例代号','name',c?.name,'text','maxlength="30" placeholder="如 甲一"')+field('床号（选填）','bed',c?.bed,'text','maxlength="8" placeholder="如 05"')+'</div>'+field('入院日期','start',c?.start||stamp().slice(0,10),'date')+
+ field('病例摘要（选填）','tag',c?.tag,'text','maxlength="120" placeholder="主诉或便于查找的关键词"')+'<small>每次住院单独建档。床号变更不会改变病例归属。</small>',btn('save',c?'保存修改':'建立病例','check','primary','save'))
+ $('start').max=stamp().slice(0,10)
+ $('save').onclick=async()=>{
+   const data=Object.fromEntries(['name','bed','start','tag'].map(k=>[k,$(k).value.trim()]))
+   if(!data.name)return toast('请填一个模拟病例代号')
+   if(!data.start||!$('start').checkValidity())return toast('请核对入院日期')
+   if(c&&[...c.notes,...c.labs].some(n=>n.time.slice(0,10)<data.start))return toast('入院时间不能晚于已有记录')
+   if(cases.some(v=>!v.end&&v.id!==c?.id&&v.name===data.name))return toast('在院已有这个代号，请换一个')
+   if(data.bed&&cases.some(v=>!v.end&&v.bed===data.bed&&v.id!==c?.id)&&!await ask('这个床位已有病例','请先核对床号，仍要使用这个床号吗？','已核对'))return
+   if(!c){c={id:uid(),labs:[],notes:[],end:''};cases.push(c)}
+   Object.assign(c,data)
+   selected=c.id;query='';page='home';filter='all';detail=small.matches
+   close();await changed('病例已保存');window.scrollTo(0,0)
+ }
+}
+function manage(c){
+ open('管理病例',
+ '<div><h3>'+esc(titleOf(c))+'</h3><p class="meta">'+c.notes.length+' 篇病历 · '+c.labs.length+' 份检验</p></div>'+
+ (c.end?btn('restore','恢复在院','folder','','restore'):btn('modify','编辑代号、床位和入院信息','pen','','modify')+btn('archive','出院归档','archive','','archive'))+btn('del','删除此病例','','red','del'))
+ if(c.end)$('restore').onclick=()=>unarchive(c)
+ else{
+   $('modify').onclick=()=>editCase(c)
+   $('archive').onclick=()=>{
+     open('出院归档',field('出院日期','end',stamp().slice(0,10),'date')+'<p class="muted">归档保留全部文书及检验，恢复在院后可继续编辑。'+(pendingCount(c)?'仍有 '+pendingCount(c)+' 篇待核对。':'')+'</p>',btn('archive','确认归档','archive','primary','done'),titleOf(c))
+     $('end').min=[c.start,...c.notes.map(x=>x.time.slice(0,10)),...c.labs.map(x=>x.time.slice(0,10))].sort().at(-1)
+     $('end').max=stamp().slice(0,10)
+     $('done').onclick=async()=>{
+       if(!$('end').value||!$('end').checkValidity())return toast('日期须在最后一条记录之后或当天，最晚今天')
+       c.end=$('end').value;close();detail=false;await changed('已移至出院归档')
+     }
+   }
+ }
+ $('del').onclick=async()=>{
+   if(!await ask('删除“'+titleOf(c)+'”？','该次住院的全部病历和检验将从此设备删除。建议先在设置中导出备份。','确认删除'))return
+   cases=cases.filter(x=>x.id!==c.id);close();detail=false;await changed('已删除此病例')
+ }
+}
+async function unarchive(c){
+ if(cases.some(v=>!v.end&&v.name===c.name))return toast('在院已有相同代号，请先修改在院病例代号')
+ if(!await ask('恢复这次住院？',titleOf(c)+' 将重新进入在院列表。新一次入院请另建病例。','恢复在院'))return
+ c.end='';if(sheet.open)close();navigate('home');selected=c.id;await changed('已恢复在院')
+}
+function settings(){
+ app.innerHTML='<section class="panel stack"><h1>设置与数据</h1>'+
+ '<div class="card stack pad"><div class="row"><h3>DeepSeek 整理</h3>'+tag(account.configured()?'已配置':'待配置')+'</div><p>写病历时选择“本机整理”或“DeepSeek 整理”。后者仅在确认后，通过腾讯云发送文书类型和口述文字。调用可能产生费用，草稿需人工核实。</p><p>在首次部署的电脑上打开“知微登录与配置”，可查看访问码、配置或更新 API Key。</p><div class="tools">'+btn('refreshAi','检查配置')+btn('logout','退出登录','','red')+'</div></div>'+
+ '<div class="card stack pad"><h3>'+icon('lock')+'本机病例</h3><p>共 '+cases.length+' 例 · '+cases.reduce((n,c)=>n+c.notes.length,0)+' 篇病历 · '+cases.reduce((n,c)=>n+c.labs.length,0)+' 份检验</p><div class="msg">仅用于虚构资料试用。请勿输入、拍摄或导入真实患者资料。</div><p>网站需要联网登录。病例只保存在当前浏览器，不自动同步。更换浏览器、清除网站数据或使用无痕模式可能导致资料丢失。</p><p>成功登录后才能解锁当前浏览器的记录。离开时请锁定手机。退出登录会保留本机加密记录。</p><div class="tools">'+btn('backup','加密备份','down','primary')+btn('restore','从备份恢复','folder')+'</div></div>'+
+ '<div class="card stack pad"><h3>'+icon('doc')+'使用说明</h3><p>在病例页新建代号，录入检验，再点“写病历”。按时间选用检验。病历按原话和栏目整理，核对后再复制。请自行清理剪贴板。</p><p>照片在本机识别，首次使用会联网加载识别文件。照片不写入病例。语音输入由手机输入法提供，请检查输入法的联网设置。</p><p>在手机常用浏览器里打开本站，输入知微访问码。可从浏览器菜单添加到主屏幕。旧版的虚构记录可用加密备份迁移。</p><div class="tools">'+btn('demo','补回缺少的示例')+btn('clear','移除示例病例','','red')+'</div></div>'+
+ '<footer>知微 · 中医病历助手 0.4　｜　试用版<br>OCR 使用 Tesseract.js · <a href="./reader/credits.txt" target="_blank" rel="noopener">开源许可</a></footer></section>'
+}
+async function option(a){
+ if(a==='logout'){
+   if(!await ask('退出本机登录？','加密记录会保留在这个浏览器中。再次打开时需要知微访问码。','退出登录'))return
+   await saved;account.logout();return
+ }
+ if(a==='refreshAi'){
+   try{
+     const enabled=await account.refresh()
+     if(page==='settings')settings()
+     toast(enabled?'已配置密钥，可在写病历时试用':'尚未配置，仍可使用本机整理')
+   }catch(e){toast(e.message)}
+   return
+ }
+ if(a==='demo'){
+   const add=examples().filter(x=>!cases.some(c=>c.name===x.name))
+   if(!add.length)return toast('示例代号已存在')
+   cases.push(...add);await changed('已补回示例');return
+ }
+ if(a==='clear'){
+   if(!cases.some(c=>c.demo))return toast('没有示例病例')
+   if(!await ask('移除所有示例病例？','示例中的手动修改和新增内容也会一起移除。自己新建的病例会保留。','移除示例'))return
+   cases=cases.filter(c=>!c.demo);await changed('示例已移除');return
+ }
+ const importing=a==='restore'
+ if(!importing&&!cases.length)return toast('暂时没有病例')
+ open(importing?'恢复备份':'加密备份',
+ (importing?'<label>选择知微备份<input type="file" id="file" accept=".zw,application/octet-stream"></label>':'')+
+ field('备份密码','pass','','password','minlength="8" maxlength="160"')+(importing?'':field('再次输入','pass2','','password','maxlength="160"'))+
+ '<p class="muted">'+(importing?'仅补入本机没有的病例。相同记录编号会跳过，不覆盖本机编辑。':'至少 8 个字符。密码不上传、无法找回，请妥善保存。请确认浏览器已下载 .zw 文件后再换机。')+'</p>',
+ btn('go',importing?'解密并检查':'下载加密文件','lock','primary','go'))
+ const button=$('go')
+ button.onclick=async()=>{
+   const pass=$('pass').value
+   if(pass.length<8)return toast('备份密码至少 8 个字符')
+   button.disabled=true
+   try{
+     if(importing){
+       const data=await vault.restore($('file').files[0],pass)
+       if(!button.isConnected)return
+       const fresh=data.filter(c=>!cases.some(v=>v.id===c.id))
+       if(!fresh.length)return toast('没有可新增的病例，相同编号已跳过')
+       if(!await ask('恢复 '+fresh.length+' 个病例？','另有 '+(data.length-fresh.length)+' 个相同编号已跳过。','确认恢复'))return
+       cases.push(...fresh);close();await changed('已恢复 '+fresh.length+' 个病例')
+     }else{
+       if(pass!==$('pass2').value)return toast('两次密码不一致')
+       const file=await vault.backup(cases,pass)
+       if(!button.isConnected)return
+       const a=document.createElement('a');a.href=URL.createObjectURL(file)
+       a.download='知微备份-'+stamp().replace(':','')+'.zw'
+       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+       close();toast('已请求下载，请检查下载列表')
+     }
+   }catch(e){toast(importing?e.message:'备份失败，请检查浏览器权限')}
+   finally{button.disabled=false}
+ }
+}
+
+function reportDemo(){
+ const canvas=document.createElement('canvas')
+ canvas.width=1360;canvas.height=245
+ const g=canvas.getContext('2d')
+ g.fillStyle='white';g.fillRect(0,0,1360,245);g.font='48px "Microsoft YaHei", sans-serif';g.fillStyle='#111'
+ g.fillText('白细胞     12.30    ↑      3.5–9.5       10^9/L',42,87)
+ g.fillText('血红蛋白    98     ↓      130–175     g/L',42,183)
+ return canvas
+}
+let engineLoading
+function loadEngine(){
+ if(!engineLoading)engineLoading=new Promise((ok,bad)=>{
+   const src=document.createElement('script');src.src='./reader/tesseract.min.js'
+   src.onload=ok;src.onerror=()=>{engineLoading=null;bad(Error())};document.head.append(src)
+ })
+ return engineLoading
+}
+function lab(c,old){
+ const readonly=!!c.end
+ const refCount=old?c.notes.filter(n=>n.refs.includes(old.id)).length:0
+ open(old?'检验详情':'录入检验',
+ '<div class="two when">'+field('报告名称','labName',old?.title||'血常规','text','maxlength="40"')+field('回报时间','labWhen',old?.time||stamp(),'datetime-local')+'</div>'+
+ (readonly?'':'<div class="tools">'+btn('photo','拍照识别','camera','subtle','snap')+btn('file','从相册选图','folder','','album')+'</div><input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden id="albumFile" type="file" accept="image/*"><small>只拍模拟检验单。建议裁去边缘、正对报告拍摄。识别可能漏掉小数点、单位和箭头，务必对照原图。</small><div id="image"></div><div role="status" class="msg good hideEmpty" id="progress"></div>')+
+ '<div><div class="row"><label for="raw">检验原文</label>'+(readonly?'':btn('ex','试识别示例图','','text','tryImage'))+'</div>'+area('raw',old?.raw,'粘贴整张模拟检验单，或拍照后在这里校正',4)+'</div>'+
+ (readonly?'':'<div class="tools" id="symbols">'+['↑','↓','<','>','10^9/L','g/L'].map(s=>btn('symbol',esc(s),'','subtle')).join('')+'</div><small>在原文中点按或选中文字，再点符号进行插入或替换。</small><label>排版方式<select id="format"><option>完整 · 保留换行和全部列</option><option>精简 · 去除可识别的参考区间</option></select></label><div class="msg hideEmpty" id="uncertain"></div>')+
+ '<div><div class="row"><label for="result">回报正文</label>'+btn('copy','复制回报','copy','text','copyLab')+'</div>'+area('result',old?.text,'核对或修改排版结果',4)+'</div>'+
+ (refCount?'<div class="msg">已被 '+refCount+' 篇病历引用。修改检验不会改写旧文书，请另行核对。</div>':'')+
+ (readonly?'':'<label class="labcheck"><input type="checkbox" id="confirmed">我已核对回报时间、数值、标记和单位</label>'+(old?btn('remove','删除检验','','text red','remove'):''))
+ ,readonly?'':btn('save','保存检验','','','save')+btn('into','保存并写病历','pen','primary','into'),titleOf(c))
+ $('copyLab').onclick=()=>{
+   if(!readonly&&$('image').childElementCount&&!$('confirmed').checked)return toast('请先对照原图，勾选已核对')
+   copy($('result').value,$('copyLab'))
+ }
+ if(readonly){sheet.querySelectorAll('input,textarea').forEach(x=>x.readOnly=true);return}
+ const recalc=()=>{
+   const out=formatLab($('raw').value,$('format').selectedIndex)
+   $('result').value=out.text
+   $('uncertain').textContent=out.untouched.length?'第 '+out.untouched.join('、')+' 行格式不明，已保留原文。':''
+   clearCopy($('copyLab'));$('confirmed').checked=false;dirty=true
+ }
+ $('raw').oninput=recalc;$('format').onchange=recalc
+ $('bodyBox').oninput=e=>{if(e.target.id!=='confirmed')$('confirmed').checked=false;if(e.target.id==='result')clearCopy($('copyLab'))}
+ $('symbols').onclick=e=>{
+   const b=e.target.closest('button');if(!b)return
+   const a=$('raw');a.setRangeText(b.textContent,a.selectionStart,a.selectionEnd,'end');recalc();a.focus()
+ }
+ $('snap').onclick=()=>$('camera').click();$('album').onclick=()=>$('albumFile').click()
+ for(const id of ['camera','albumFile'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)}
+ $('tryImage').onclick=()=>scan()
+ let active=true,worker,run=0
+ cleanup=()=>{active=false;worker?.terminate()}
+ async function scan(file){
+   if(file&&file.size>25*1024*1024)return toast('图片超过 25 MB，请先裁剪')
+   const job=++run
+   const log=$('progress'),buttons=['save','into','snap','album','tryImage','copyLab','confirmed']
+   $('confirmed').checked=false
+   buttons.forEach(k=>$(k).disabled=true)
+   function show(s){if(active&&job===run)log.textContent=s}
+   let timer
+   try{
+     show('正在准备图片…')
+     let canvas
+     if(file){
+       const image=await createImageBitmap(file)
+       const ratio=Math.min(1,2350/Math.max(image.width,image.height))
+       canvas=document.createElement('canvas');canvas.width=image.width*ratio;canvas.height=image.height*ratio
+       const g=canvas.getContext('2d');g.fillStyle='white';g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(image,0,0,canvas.width,canvas.height);image.close()
+     }else canvas=reportDemo()
+     if(!active)return
+     canvas.className='photo';canvas.title='点图放大核对'
+     canvas.onclick=()=>{canvas.classList.toggle('large')}
+     $('image').replaceChildren(canvas)
+     show('正在加载本机识别组件，首次约需 9 MB 流量…')
+     let stage='整页识别'
+     const task=async()=>{
+       await loadEngine()
+       if(!active||job!==run)return
+       const dir=new URL('./reader/',location.href).href
+       const w=await window.Tesseract.createWorker(['chi_sim','eng'],1,{
+         workerPath:dir+'worker.min.js',corePath:dir,langPath:dir,workerBlobURL:false,
+         logger:m=>{if(m.status==='recognizing text')show(stage+' '+Math.round(m.progress*100)+'%')},
+         errorHandler:()=>show('未识别成功，请改用粘贴或手动输入。')
+       })
+       if(!active||job!==run){w.terminate();return}
+       worker=w
+       await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'})
+       const first=(await w.recognize(canvas)).data.text.trim()
+       if(!active||job!==run)return
+       stage='再次读取数字'
+       await w.reinitialize('eng',1)
+       await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'})
+       const crop=numericView(canvas,first.split(/\n/).filter(x=>x.trim()).length)
+       if(crop)await w.setParameters({tessedit_char_whitelist:'0123456789.,<>+-',preserve_interword_spaces:'0'})
+       const second=(await w.recognize(crop||canvas)).data.text.trim()
+       return {first,second,cropped:!!crop}
+     }
+     const result=await Promise.race([task(),new Promise((_,bad)=>{timer=setTimeout(()=>bad(Error()),90000)})])
+     if(!active)return
+     if(!result?.first)throw Error()
+     const lines=x=>x.split(/\n/).map(l=>l.trim()).filter(Boolean)
+     const digits=x=>(x.match(/[<>≤≥]?\d+(?:\.\d+)?/g)||[]).join(' ')
+     const one=lines(result.first),two=lines(result.second)
+     const previous=$('raw').value.trim(),offset=previous?previous.split(/\n/).length:0
+     const conflicts=Array.from({length:Math.max(one.length,two.length)},(_,i)=>i).filter(i=>(result.cropped?digits(one[i]||'').split(' ')[0]:digits(one[i]||''))!==digits(two[i]||''))
+     $('raw').value=[$('raw').value.trim(),result.first].filter(Boolean).join('\n');recalc()
+     log.className='msg'
+     log.innerHTML='<div><b>'+(conflicts.length?'两次读数不一致，请核对第 '+conflicts.map(x=>x+1+offset).join('、')+' 行':'仍需核对小数点、单位及上下箭头')+'</b><p>点击原图可放大。仅保留核对后的文字。</p><div>'+(result.cropped?'第二列':'整页')+'数字复读参考（不写入病历）</div><pre>'+esc(two.map((l,i)=>(i+1+offset)+'　'+digits(l)).join('\n'))+'</pre></div>'
+     if(result.cropped&&two.length===one.length)for(const i of conflicts){
+       const val=two[i].trim(),match=one[i].match(/(?:^|\s)([<>≤≥]?\d+(?:\.\d+)?)(?=\s|$)/)
+       if(!match||!(/^[<>]?\d+(\.\d+)?$/).test(val)||!val.includes('.')||val.replace('.','')!==match[1])continue
+       const correction=document.createElement('button')
+       correction.textContent='第 '+(i+1+offset)+' 行，把 '+match[1]+' 改成 '+val
+       correction.onclick=()=>{
+         const rows=$('raw').value.split('\n')
+         const k=i+offset
+         if(rows[k]?.trim()!==one[i])return toast('该行已改动，请直接在原文中核对')
+         rows[k]=rows[k].replace(match[0],()=>match[0].replace(match[1],val))
+         $('raw').value=rows.join('\n');recalc();correction.disabled=true;correction.textContent='已改为 '+val+'，请继续核对符号和单位'
+       }
+       log.firstChild.append(correction)
+     }
+   }catch{show('未能完成识别，请换清晰的正面照片，或直接粘贴原文。')}
+   finally{
+     clearTimeout(timer);run++;worker?.terminate();worker=null
+     if(active)buttons.forEach(k=>$(k).disabled=false)
+   }
+ }
+ if(old)$('remove').onclick=async()=>{
+   if(!await ask('删除这份检验？','已经写入病历的文字会保留。','删除检验'))return
+   for(const linked of c.notes.filter(n=>n.refs.includes(old.id))){
+     linked.done=false;linked.pending=[...new Set([...linked.pending,'引用的检验已删除，请核对正文。'])]
+   }
+   c.labs=c.labs.filter(l=>l.id!==old.id);close();await changed('已删除检验')
+ }
+ async function saveLab(into){
+   const data={id:old?.id||uid(),time:$('labWhen').value,title:$('labName').value.trim(),raw:$('raw').value.trim(),text:$('result').value.trim()}
+   if(!data.time||data.time.slice(0,10)<c.start)return toast('请核对回报时间，不能早于入院日期')
+   if(!data.title||!data.text||!data.raw)return toast('请填写报告名称、原文和回报正文')
+   if(!$('confirmed').checked)return toast('请先勾选已核对检验信息')
+   const others=c.labs.filter(l=>l.id!==data.id)
+   if(others.some(l=>labKey(l)===labKey(data)))return toast('这个时间已有相同检验，已阻止重复导入')
+   if(others.some(l=>l.time===data.time&&l.title===data.title)&&!await ask('同一时间有另一份同名检验','两份内容不同。保留两份后，写病历时请明确选择使用哪一份。','保留两份'))return
+   if(old){
+     const modified=old.time!==data.time||old.title!==data.title||old.text!==data.text
+     if(modified)for(const linked of c.notes.filter(n=>n.refs.includes(old.id))){
+       linked.done=false
+       linked.pending=[...new Set([...linked.pending,'引用的检验有变动，请重新选择或核对原文。'])]
+     }
+     Object.assign(old,data)
+   }else c.labs.push(data)
+   selected=c.id;filter='all'
+   if(!into)close()
+   await changed('检验已保存')
+   if(into)note(c,null,data.id)
+ }
+ $('save').onclick=()=>saveLab(false);$('into').onclick=()=>saveLab(true)
+}
+
+
+function propose(type,input){
+ const lines=input.trim().split(/(?<=[。！？；])|[\r\n]+/u).map(s=>s.trim()).filter(Boolean)
+ return new Promise(resolve=>{
+   const ctrl=new AbortController()
+   let accepted=null,timer
+   dialog.classList.add('aiDialog')
+   dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对发送内容</h2><p>腾讯云将转发以下口述与文书类型给 DeepSeek，用于整理草稿。不会另附照片、已选检验或病例档案。调用可能产生费用。</p>'+
+     '<div class="aiBox"><b>'+esc(types[type])+'</b><pre>'+esc(input)+'</pre></div>'+
+     '<label class="labcheck"><input type="checkbox" id="fiction">我确认内容全部虚构，不含真实患者信息</label>'+
+     '<div class="msg" id="aiError" role="alert"></div></div><div class="tools"><button id="abandon">取消</button><button class="primary" disabled id="sendAI">确认发送</button></div>'
+   dialog.onclose=()=>{
+     clearTimeout(timer);ctrl.abort()
+     dialog.classList.remove('aiDialog');dialog.replaceChildren()
+     resolve(accepted)
+   }
+   $('abandon').onclick=()=>dialog.close()
+   $('fiction').onchange=()=>{$('sendAI').disabled=!$('fiction').checked}
+   $('sendAI').onclick=async()=>{
+     if(!$('fiction').checked)return
+     $('fiction').disabled=true;$('sendAI').disabled=true;$('sendAI').textContent='正在整理…'
+     $('abandon').textContent='停止等待'
+     $('aiError').textContent='已提交。停止等待不会撤回已发出的请求。'
+     timer=setTimeout(()=>ctrl.abort(),35000)
+     try{
+       const result=await account.organize(type,input,ctrl.signal)
+       if(ctrl.signal.aborted||!dialog.open)return
+       dialog.innerHTML='<div class="aiBody"><h2 id="prompt">核对 DeepSeek 草稿</h2>'+
+         '<p>请逐句比对原文，尤其是数字、时间和否定词。采用后将替换非检验正文，保留辅助检查。保存前仍可修改。</p>'+
+         '<div class="aiBox">'+result.parts.map(p=>'<b>'+esc(p.k)+'</b><pre>'+esc(p.v)+'</pre><small>原文　'+esc(p.src.map(i=>lines[i-1]).join(' '))+'</small>').join('')+
+         (result.pending.length?'<div class="msg">待核对，未写入正文</div><pre>'+esc(result.pending.join('\n'))+'</pre>':'')+'</div></div>'+
+         '<div class="tools"><button id="abandon">保留原稿</button><button id="adopt" class="primary">采用草稿</button></div>'
+       dialog.scrollTop=0
+       $('abandon').onclick=()=>dialog.close()
+       $('adopt').onclick=()=>{accepted=result;dialog.close()}
+       $('abandon').focus({preventScroll:true})
+     }catch(e){
+       if(!dialog.open||!$('aiError'))return
+       $('aiError').textContent=ctrl.signal.aborted?'等待超时，原稿已保留。':e.message
+       $('abandon').textContent='返回原稿';$('sendAI').remove()
+     }finally{clearTimeout(timer)}
+   }
+   dialog.showModal()
+ })
+}
+
+function note(c,old,appendId){
+ const readOnly=!!c.end
+ const n=old?structuredClone(old):{id:uid(),type:c.notes.length?2:0,time:stamp(),input:'',parts:[],pending:[],done:false,refs:[]}
+ const start=appendId?c.labs.find(l=>l.id===appendId):null
+ if(start&&start.time<=n.time){n.refs=[start.id];n.parts=[{k:'辅助检查',v:labText([start])}]}
+ const button=(id,txt,cls,i)=>btn(id,txt,i,cls,id)
+ const fields='<div class="two when"><label>文书类型<select id="kind">'+types.map((t,i)=>'<option '+(i===n.type?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+field('记录时间','noteDate',n.time,'datetime-local')+'</div>'
+ const intake='<details id="inputBox" '+(old?'':'open')+'><summary>病情口述与原文</summary><div class="stack"><small>可直接粘贴或点下面的输入框，用手机输入法语音口述。说出主诉、舌脉、查房意见等，按句号分句。</small>'+area('narrative',n.input,'今天有什么变化？可说“今天气促减轻。舌淡，苔白。主任要求明日复查血常规。”',4)+'<div class="aiRow">'+button('speak','口述输入','plain','mic')+button('sample','填入示例','plain')+'</div><div class="aiRow">'+button('sort','本机整理','subtle','doc')+button('ai','DeepSeek 整理','primary')+'</div><small id="aiState">'+(account.configured()?'DeepSeek 发送前可预览。所有草稿都需人工核对。':'本机整理可直接使用。DeepSeek 待电脑端配置。')+'</small></div></details>'
+ open(old?types[n.type]:'写病历',fields+
+ (readOnly?(n.input?'<details><summary>口述原文</summary><pre>'+esc(n.input)+'</pre></details>':''):intake+'<details id="labBox"><summary id="labLabel">选择检验</summary><div id="labs"></div></details>')+
+ '<div class="row"><h3>文书正文</h3><small id="count"></small></div><div id="parts"></div>'+
+ (readOnly?'':'<details><summary>只改一句，保留其他内容</summary><div class="stack">'+field('更正口述','fix','','text','placeholder="如 苔白改成苔白腻"')+button('fixOne','应用更正','subtle')+'</div></details>')+
+ (readOnly?'':'<div class="tools"><select aria-label="可添加栏目" id="section" class="fill"></select>'+button('addPart','添加栏目','','plus')+'</div>')+
+ '<div class="msg hideEmpty" id="pending"></div>'+
+ (readOnly?'':'<label class="labcheck"><input id="checked" type="checkbox" '+(n.done?'checked':'')+'>我已核对正文和时间</label>'+(old?button('remove','删除这篇病历','text red'):''))
+ ,button('copyNote','复制整篇',readOnly?'primary':'','copy')+(readOnly?'':button('save','保存病历','primary','check')),titleOf(c)+' · '+day(c))
+ let unparsed=false
+ function invalidate(){
+   if(readOnly)return
+   dirty=true;$('checked').checked=false;clearCopy($('copyNote'))
+   stats()
+ }
+ function stats(){
+   $('count').textContent=n.parts.filter(p=>p.v.trim()).length+' 段 · '+Array.from(noteText(n)).length+' 字符'
+   const pending=missing(n)
+   $('pending').textContent=pending.length?'核对提示（不复制）　'+pending.join('　'):''
+ }
+ function paint(){
+   const el=$('parts');el.replaceChildren()
+   if(!n.parts.length)el.innerHTML='<p class="muted">整理口述或选择检验后，正文会出现在这里。也可单独添加一栏。</p>'
+   for(const p of n.parts){
+     const box=document.createElement('div')
+     box.className='notePiece'
+     const id='p'+uid()
+     box.innerHTML='<div class="row"><label for="'+id+'">'+esc(p.k)+'</label><button class="text" aria-label="复制'+esc(p.k)+'">'+icon('copy')+'复制本段</button></div>'+area(id,p.v,p.k,1)
+     el.append(box)
+     const a=$(id),b=box.querySelector('button')
+     a.readOnly=readOnly
+     const fit=()=>{a.style.height='auto';a.style.height=(a.scrollHeight+3)+'px'}
+     fit()
+     a.oninput=()=>{p.v=a.value;fit();clearCopy(b);invalidate()}
+     b.onclick=()=>{
+       if(!readOnly&&p.k==='辅助检查'&&n.refs.some(id=>c.labs.find(l=>l.id===id)?.time>n.time))return toast('请先核对检验时间')
+       copy(p.v,b)
+     }
+   }
+   stats()
+   if(!readOnly)$('section').innerHTML=[...sections[n.type],'补充记录'].map(k=>'<option>'+k+'</option>').join('')
+ }
+ function drawReports(){
+   const {visible,later}=available(c,n.time)
+   $('labLabel').textContent='辅助检查 · 已选 '+n.refs.length+' / '+visible.length+' 份'
+   $('labs').innerHTML='<small>以回报时间为准。'+(later.length?'已排除晚于文书的 '+later.length+' 份。':'')+'选择后请核对单位。</small>'+
+    visible.slice().reverse().map(l=>'<label class="labcheck"><input type="checkbox" data-id="'+l.id+'" '+(n.refs.includes(l.id)?'checked':'')+'><span class="fill">'+esc(display(l.time)+' '+l.title)+'<br><small>'+esc(l.text)+'</small></span></label>').join('')+
+    (!visible.length?'<p class="muted">此时暂无可选回报。</p>':'')
+   if(n.refs.some(id=>!visible.some(l=>l.id===id))){
+     const reset=document.createElement('button');reset.textContent='清除不可用的引用并重新整理检验'
+     reset.onclick=()=>$('labs').onchange()
+     $('labs').append(reset)
+   }
+   $('labs').onchange=async e=>{
+     const chosen=[...$('labs').querySelectorAll('input:checked')].map(b=>b.dataset.id)
+     const chosenLabs=visible.filter(l=>chosen.includes(l.id))
+     const keys=chosenLabs.map(l=>l.time+'|'+l.title)
+     if(new Set(keys).size!==keys.length){drawReports();return toast('同一回报时间存在不同版本，请只选一份')}
+     const prev=n.parts.find(p=>p.k==='辅助检查')
+     if(prev?.v&&prev.v!==labText(visible.filter(l=>n.refs.includes(l.id)))&&!await ask('替换手动修改的辅助检查？','按本次选择更新辅助检查，其他栏目保留。','更新检查')){drawReports();return}
+     n.refs=chosen
+     n.pending=n.pending.filter(p=>!p.startsWith('引用的检验'))
+     n.parts=n.parts.filter(p=>p.k!=='辅助检查')
+     if(chosen.length)n.parts.push({k:'辅助检查',v:labText(chosenLabs)})
+     sortParts();invalidate();drawReports();paint()
+   }
+ }
+ function sortParts(){
+   const idx=k=>sections[n.type].includes(k)?sections[n.type].indexOf(k):99
+   n.parts.sort((a,b)=>idx(a.k)-idx(b.k))
+ }
+ function usable(){
+   if(!n.time||$('noteDate').value!==n.time||n.time.slice(0,10)<c.start){toast('请核对文书时间，不能早于入院日期');return false}
+   if(unparsed){toast('请先整理口述，避免漏掉新内容');$('inputBox').open=true;$('sort').scrollIntoView({block:'center'});return false}
+   if(n.refs.some(id=>c.labs.find(l=>l.id===id)?.time>n.time)){
+     toast('引用的检验时间已改变，请重新选择或清除该检验');return false
+   }
+   if(!noteText(n)){toast('正文为空，请先整理口述或添加栏目');return false}
+   return true
+ }
+ $('copyNote').onclick=()=>{if(usable())copy(full(n),$('copyNote'))}
+ paint()
+ if(readOnly){$('kind').disabled=true;$('noteDate').readOnly=true;return}
+ drawReports()
+ $('kind').onchange=()=>{
+   n.type=$('kind').selectedIndex
+   sortParts();invalidate();paint()
+   if(n.parts.some(p=>!sections[n.type].includes(p.k)))toast('已保留原有栏目，请核对新文书类型')
+ }
+ $('noteDate').onchange=async()=>{
+   const time=$('noteDate').value
+   if(!time||time.slice(0,10)<c.start){$('noteDate').value=n.time;return toast('文书时间不能早于入院日期')}
+   if(n.refs.length&&time!==n.time){
+     const allowed=available(c,time).visible.filter(l=>n.refs.includes(l.id))
+     if(allowed.length!==n.refs.length){
+       if(!await ask('更新文书时间和检验？','有检验晚于新时间，或原记录已移除。确认后重新整理辅助检查，保留其余栏目。','重新整理')){$('noteDate').value=n.time;return}
+       n.refs=allowed.map(l=>l.id);n.parts=n.parts.filter(p=>p.k!=='辅助检查')
+       if(allowed.length)n.parts.push({k:'辅助检查',v:labText(allowed)})
+       sortParts();paint()
+     }
+   }
+   n.time=time;invalidate();drawReports()
+ }
+ $('speak').onclick=()=>{$('narrative').focus();toast('请点手机键盘上的麦克风，使用虚构口述')}
+ $('narrative').oninput=()=>{unparsed=$('narrative').value.trim()!==n.input;invalidate()}
+ $('sample').onclick=async()=>{
+   const text=['主诉：气促3天。现病史：三天前出现气促，今日较前减轻。舌淡，苔白。','病例特点：气促3天。查体：双下肢轻度水肿。舌淡，苔白。','今日气促较前减轻。舌淡，苔白。脉象还没记。','今日气促减轻。舌淡，苔白。主治医师要求明日复查血常规。','今天气促较前减轻。舌淡，苔白。主任要求明天复查血常规。脉象还没记。苔白改成苔白腻。','入院情况：气促3天。出院情况：气促较前缓解。','目前情况：气促较前减轻。交班事项：留意血常规回报。'][n.type]
+   if($('narrative').value&&!await ask('替换口述原文？','替换为当前文书类型的虚构示例。','使用示例'))return
+   $('narrative').value=text;$('narrative').oninput()
+ }
+ $('ai').onclick=async e=>{
+   const trigger=e.currentTarget
+   trigger.disabled=true
+   try{
+     if(!account.configured()&&!await account.refresh()){
+       if(!trigger.isConnected||dialog.open)return
+       await ask('启用 DeepSeek 整理','请在电脑上打开“知微登录与配置”，填入 DeepSeek API Key 并完成配置。手机上无需输入密钥。也可以直接点“本机整理”。','知道了','返回')
+       return
+     }
+     if(!trigger.isConnected||dialog.open)return
+     $('aiState').textContent='DeepSeek 发送前可预览。所有草稿都需人工核对。'
+     const input=$('narrative').value.trim()
+     if(!input)return toast('请先输入虚构口述或点“填入示例”')
+     if(input.length>3600)return toast('原文超过 3600 字，请分段整理')
+     const res=await propose(n.type,input)
+     if(!res||!trigger.isConnected)return
+     const lab=n.parts.find(p=>p.k==='辅助检查')
+     n.input=input;n.parts=res.parts.map(({k,v})=>({k,v}));n.pending=res.pending;unparsed=false
+     if(lab)n.parts.push(lab)
+     sortParts();invalidate();paint();$('inputBox').open=false
+     $('bodyBox').scrollTop=0
+     toast('已放入草稿，核对后请手动保存')
+   }catch(err){toast(err.message)}
+   finally{trigger.disabled=false}
+ }
+ $('sort').onclick=async()=>{
+   const input=$('narrative').value.trim()
+   if(!input)return toast('请先输入或粘贴一段口述')
+   const res=compose(n.type,input)
+   if(!res.parts.length)return toast('只识别到疑问或更正，请补充原句')
+   const lab=n.parts.find(p=>p.k==='辅助检查')
+   if(n.parts.some(p=>p!==lab&&p.v.trim())&&!await ask('重新整理原文？','已有的非检验正文将按口述重新生成。请先把需要保留的手改内容补进口述。','重新整理'))return
+   if(lab){
+     const more=res.parts.find(p=>p.k==='辅助检查')
+     if(more){more.v=lab.v===more.v?lab.v:lab.v+'\n'+more.v}
+     else res.parts.push(lab)
+   }
+   n.input=input;n.parts=res.parts;n.pending=res.pending;unparsed=false
+   sortParts();invalidate();paint();$('inputBox').open=false
+   $('bodyBox').scrollTop=0
+ }
+ $('fixOne').onclick=()=>{
+   const m=$('fix').value.trim().match(/^(.{1,80}?)(?:改成|改为|更正为)(.+?)[。；]?$/)
+   if(!m)return toast('请按“原文改成新内容”输入')
+   const hits=n.parts.filter(p=>p.v.includes(m[1]))
+   if(hits.length!==1||hits[0].v.split(m[1]).length!==2)return toast('未唯一匹配，请直接修改需要更正的段落')
+   hits[0].v=hits[0].v.replace(m[1],()=>m[2]);$('fix').value=''
+   invalidate();paint();toast('已仅修改“'+hits[0].k+'”')
+ }
+ $('addPart').onclick=()=>{
+   const k=$('section').value
+   if(!n.parts.some(p=>p.k===k)){n.parts.push({k,v:''});sortParts();paint()}
+   const a=[...$('parts').querySelectorAll('textarea')].find(a=>a.placeholder===k)
+   a.focus();a.scrollIntoView({block:'center'})
+ }
+ if(old)$('remove').onclick=async()=>{
+   if(!await ask('删除该篇病历？','本机将不再保留该篇文书，原检验不受影响。','删除病历'))return
+   c.notes=c.notes.filter(x=>x.id!==n.id);close();await changed('已删除病历')
+ }
+ $('save').onclick=async()=>{
+   if(!usable())return
+   n.done=$('checked').checked
+   n.parts=n.parts.filter(p=>p.v.trim())
+   if(old)Object.assign(old,n);else c.notes.push(n)
+   filter=page==='review'?'pending':'all';selected=c.id;close()
+   await changed(n.done?'病历已核对并保存':'草稿已保存到待核对')
+ }
+}
+async function start(){
+ const material=await account.login(app)
+ document.body.classList.remove('signedOut')
+ try{cases=await vault.load(material)}
+ catch{cases=examples();volatile=true;$('warning').textContent='本机记录不可用，现为临时体验。刷新会清空修改，请检查浏览器存储权限或导出备份。'}
+ ready=true;render()
+}
+start()

@@ -1,0 +1,5 @@
+知微 · 离线光学字符识别组件
+Tesseract.js 6.0.1 (Apache License 2.0) https://github.com/naptha/tesseract.js
+Tesseract.js-core 6.1.2 (Apache License 2.0) https://github.com/naptha/tesseract.js-core
+Language data chi_sim and eng, 4.0.0_best_int via @tesseract.js-data (MIT packaging), from Tesseract OCR language data (Apache License 2.0) https://github.com/tesseract-ocr/tessdata_fast
+Bundled notices: LICENSE-Core.txt, LICENSE-Tesseract.txt, worker.min.js.LICENSE.txt, tesseract.min.js.LICENSE.txt
