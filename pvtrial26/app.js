@@ -2,6 +2,7 @@
 'use strict'
 const {form:F,record:R,samples:sample,template}=window.modules
 const PV=window.PV_CONFIG||{},TOKEN=!!PV.tokenMode,API_BASE=PV.apiBase||''
+let activeFill=""
 const tokenStore={
  get(k){try{return (k==='owner'?localStorage:sessionStorage).getItem('pv_'+k)||''}catch{return ''}},
  set(k,v){try{(k==='owner'?localStorage:sessionStorage).setItem('pv_'+k,v)}catch{}},
@@ -9,7 +10,7 @@ const tokenStore={
 }
 function authHeaders(extra){
  const h=Object.assign({},extra||{})
- if(TOKEN)for(const k of ['owner','fill','add','view']){const v=tokenStore.get(k);if(v)h['X-PV-'+k[0].toUpperCase()+k.slice(1)]=v}
+ if(TOKEN)for(const k of ['owner','fill','add','view']){const v=(k==='fill'&&activeFill)||tokenStore.get(k);if(v)h['X-PV-'+k[0].toUpperCase()+k.slice(1)]=v}
  return h
 }
 const $=id=>document.getElementById(id),root=$('root'),header=$('actions'),modal=$('modal'),content=$('content')
@@ -553,8 +554,10 @@ async function mobile(on,days=1,reset=false){
  if(box.lan){
    const forever=box.lan.end-Date.now()>300*86400000
    const until=forever?'长期有效（直到你在后台手动停用）':dt(box.lan.end)
-   box.lan.note='【中医预诊·个人健康记录】请用手机打开下面的链接填写：\n'+box.lan.url+'\n打开后按页面提示操作；若出现腾讯云“页面访问提示”，请等约3秒点“确定访问”即可进入。\n请确认已征得填写人同意，资料保存在个人加密空间。链接'+until+'。'
-   show('分享填写链接',div('tip','点“复制整段说明（含链接）”，直接粘贴发给填写人。对方可用手机流量或微信打开；若出现腾讯云“页面访问提示”，等约 3 秒点“确定访问”即可。只分享填写链接，请保管好后台密码。'),
+   const validity=forever?'长期有效，停用后失效':'有效至 '+until
+   box.lan.note=['【中医预诊·个人健康记录】请打开下面的链接填写问卷',box.lan.url,
+     '若微信内打不开，请复制完整链接到手机浏览器打开。请确认已征得填写人同意，资料保存在个人加密空间。链接'+validity+'，请勿转发。'].join('\n')
+   show('分享填写链接',div('tip','把二维码或完整链接发给填写人即可。也可以点“复制整段说明（含链接）”，直接粘贴到微信。请勿分享后台地址或密码。'),
      codeBlock(box.lan),status('个人健康记录填写，链接'+(forever?'长期有效，直到你手动停用。':'到 '+until+' 为止。')+'请勿转发给无关人员。'),
      div('buttons',btn('换成 7 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,7,true)},'text'),btn('换成 30 天新链接',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,30,true)},'text'),btn('换成长期有效',()=>{if(confirm('会生成新链接，旧链接将立即失效。确认继续？'))return mobile(true,0,true)},'text')),
      btn('停用填写链接',async()=>{if(confirm('关闭后，尚未提交的问卷将无法提交。确认关闭？'))await mobile(false)},'danger'))
@@ -712,12 +715,45 @@ async function adminRoute(){
 async function boot(){
  const hash=new URLSearchParams(location.hash.slice(1))
  const path=location.pathname.slice(10)||'/'
- const search=new URLSearchParams(location.search); if(search.has('fill'))hash.set('fill',search.get('fill')); if(hash.has('fill')){
-   const out=await api('enter',{ticket:hash.get('fill')})
-   if(TOKEN&&out.fill)tokenStore.set('fill',out.fill)
-   history.replaceState(null,'','/pvtrial26/')
+ const search=new URLSearchParams(location.search)
+ if(search.has('fill'))hash.set('fill',search.get('fill'))
+ if(hash.has('fill')&&TOKEN&&!tokenStore.get('owner')&&path==='/'){
+   const ticket=hash.get('fill')
+   const invalid=()=>blank('填写链接无效或已过期','请从聊天里重新打开完整链接，或联系发送人获取新链接。')
+   if(!/^[A-Za-z0-9_-]{24,70}$/.test(ticket))return invalid()
+   const headers={'X-PV-Fill':ticket}
+   const add=tokenStore.get('add')
+   if(add)headers['X-PV-Add']=add
+   for(let attempt=0;attempt<2;attempt++){
+     const controller=new AbortController()
+     const timer=setTimeout(()=>controller.abort(),8000)
+     try{
+       const res=await fetch(API_BASE+'/pvtrial26/api/state',{headers,cache:'no-store',signal:controller.signal})
+       if(!res.ok)throw Error('连接异常')
+       const check=await res.json()
+       if(check.fill===false)return invalid()
+       if(check.fill!==true||check.owner!==false)throw Error('无法验证填写链接')
+       state=check
+       break
+     }catch{
+       if(attempt===0)root.textContent='网络较慢，正在重新连接…'
+       else return pageTop(div('sheet center stack',title('暂时连不上问卷'),
+         muted('请切换手机流量或 Wi-Fi 后重试。也可以从聊天里复制完整链接，在手机浏览器打开。'),
+         btn('重新连接',()=>location.reload(),'primary')))
+     }finally{clearTimeout(timer)}
+   }
+   activeFill=ticket
+   tokenStore.set('fill',ticket)
+   if(tokenStore.get('fill')===ticket)history.replaceState(null,'','/pvtrial26/')
+ }else{
+   if(hash.has('fill')){
+     const out=await api('enter',{ticket:hash.get('fill')})
+     if(TOKEN&&out.fill)tokenStore.set('fill',out.fill)
+     history.replaceState(null,'','/pvtrial26/')
+   }
+   state=await api('state')
  }
- state=await api('state')
+
  if(state.owner&&!/^\/read$/.test(path))document.querySelector('.logo').href='/pvtrial26/admin'
  if(path==='/read'){
    const route=async()=>{
@@ -742,7 +778,7 @@ async function boot(){
    return
  }
  if(path==='/admin'){window.onhashchange=()=>adminRoute().catch(error);return adminRoute()}
- if(!state.fill&&!state.owner)return blank('请重新打开填写链接','请使用发送人给的最新填写链接。链接可能已关闭或过期；若刚经过腾讯云“页面访问提示”，请回到微信聊天或短信里重新点开同一条链接。')
+ if(!state.fill&&!state.owner)return blank('请重新打开填写链接','请使用发送人给的最新填写链接。链接可能已关闭或过期；请从聊天里打开完整链接。')
  if(path==='/receipt')return receipt()
  form(null,state.owner&&new URLSearchParams(location.search).get('work')==='1')
 }
